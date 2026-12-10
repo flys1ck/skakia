@@ -14,7 +14,15 @@
       <!-- Engine evaluation -->
       <!-- The evaluation takes room from the move list once it resolves, so scrolling any earlier would miss. -->
       <Suspense @resolve="scrollToActiveMove">
-        <GameEvaluation :fen="game.fen" @update:bestmoves="setBestMoveArrows" />
+        <GameEvaluation
+          :fen="game.fen"
+          :orientation="game.orientation.value"
+          @update:bestmoves="setBestMoveArrows"
+          @play-line="game.playLine"
+        />
+        <template #fallback>
+          <GameEvaluationSkeleton />
+        </template>
       </Suspense>
       <!-- Move history -->
       <template v-if="game.tree.root.value">
@@ -135,6 +143,7 @@
 
 <script setup lang="ts">
 import GameEvaluation from "@components/sidebar/GameEvaluation.vue";
+import GameEvaluationSkeleton from "@components/sidebar/GameEvaluationSkeleton.vue";
 import GameExplorer from "@components/sidebar/GameExplorer.vue";
 import GameTreeItem from "@components/sidebar/GameTreeItem.vue";
 import { useGame } from "@composables/useGame";

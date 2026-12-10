@@ -1,4 +1,4 @@
-import type { Key } from "@lichess-org/chessground/types";
+import type { Key, Piece } from "@lichess-org/chessground/types";
 import type { Rules } from "chessops";
 import { Chess } from "chessops/chess";
 import { INITIAL_BOARD_FEN, INITIAL_FEN, makeFen, parseFen } from "chessops/fen";
@@ -8,31 +8,41 @@ import { setupPosition } from "chessops/variant";
 import { UciMove } from "uci-parser-ts";
 import { MaybeRef, unref } from "vue";
 
-/**
- * Generates SAN move string from a given starting fen and list of UCI moves.
- */
-export function getMovesStringFromUci(uciMoves: UciMove[], fen: MaybeRef<string>) {
-  const fen_ = unref(fen);
-  const setup = parseFen(fen_).unwrap();
-  const position = Chess.fromSetup(setup).unwrap();
+export interface LineMove {
+  uci: UciMove;
+  san: string;
+  /**
+   * Shown before White's moves and before a line's first move, e.g. "12." or "12..."
+   */
+  moveNumber?: string;
+  fen: string;
+  lastMove: [Key, Key];
+  piece: Piece;
+  isCheck: boolean;
+}
 
-  const initialMoveColor = position.turn;
-  let hasNullMove = false;
-  const moves = uciMoves.reduce((acc, move) => {
-    if (hasNullMove) return acc;
-    const uciMove = parseUci(move);
-    if (!uciMove) return acc;
-    const san = makeSanAndPlay(position, uciMove);
-    if (san === "--") {
-      hasNullMove = true;
-      return acc;
-    }
-    // san is from previous move, while position is still on current move
-    const moveDescriptor = position.turn === "white" ? san : `${position.fullmoves}. ${san}`;
-    return `${acc} ${moveDescriptor}`;
-  }, "");
-
-  return initialMoveColor === "white" ? moves : `... ${moves}`;
+export function getLineMoves(uciMoves: UciMove[], fen: string): LineMove[] {
+  const position = Chess.fromSetup(parseFen(fen).unwrap()).unwrap();
+  const lineMoves: LineMove[] = [];
+  for (const uci of uciMoves) {
+    const move = parseUci(uci);
+    if (!move || !("from" in move)) break;
+    const numberPrefix = `${position.fullmoves}${position.turn === "white" ? "." : "..."}`;
+    const moveNumber = position.turn === "white" || lineMoves.length === 0 ? numberPrefix : undefined;
+    const san = makeSanAndPlay(position, move);
+    const piece = position.board.get(move.to);
+    if (san === "--" || !piece) break;
+    lineMoves.push({
+      uci,
+      san,
+      moveNumber,
+      fen: makeFen(position.toSetup()),
+      lastMove: [makeSquare(move.from) as Key, makeSquare(move.to) as Key],
+      piece,
+      isCheck: position.isCheck(),
+    });
+  }
+  return lineMoves;
 }
 
 /**
