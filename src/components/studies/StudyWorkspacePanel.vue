@@ -1,42 +1,8 @@
 <template>
   <aside class="flex flex-col overflow-hidden text-sm" aria-label="Chapters and lines">
-    <div class="flex flex-col gap-3 border-b p-3">
-      <Skeleton v-if="!study" class="h-6 w-3/4" />
-      <h2 v-else class="line-clamp-2 text-base leading-snug font-semibold" :title="study.name">{{ study.name }}</h2>
-      <div class="flex items-center gap-2">
-        <Button v-if="studyImport.job" size="sm" variant="outline" disabled>
-          <FileUp data-icon="inline-start" />Import PGN
-        </Button>
-        <Button v-else size="sm" variant="outline" as-child>
-          <RouterLink :to="`/studies/${studyId}/import`"><FileUp data-icon="inline-start" />Import PGN</RouterLink>
-        </Button>
-        <Tooltip>
-          <TooltipTrigger as-child>
-            <Button size="icon-sm" variant="outline" as-child>
-              <RouterLink :to="`/studies/${studyId}/edit`" aria-label="Edit study"><Pencil /></RouterLink>
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Edit study</TooltipContent>
-        </Tooltip>
-        <Tooltip>
-          <TooltipTrigger as-child>
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              class="ml-auto"
-              aria-label="Hide chapters"
-              @click="$emit('collapse')"
-            >
-              <PanelLeftClose />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Hide chapters</TooltipContent>
-        </Tooltip>
-      </div>
-      <div v-if="isImporting" class="flex flex-col gap-2">
-        <p class="text-xs font-medium">Importing lines…</p>
-        <StudyImportProgress />
-      </div>
+    <div v-if="isImporting" class="flex flex-col gap-2 border-b p-3">
+      <p class="text-xs font-medium">Importing lines…</p>
+      <StudyImportProgress />
     </div>
     <div class="grow overflow-y-auto p-1.5">
       <ul v-if="!chapters" class="flex flex-col gap-1">
@@ -61,24 +27,17 @@
 <script setup lang="ts">
 import StudyChapterItem from "@components/studies/StudyChapterItem.vue";
 import StudyImportProgress from "@components/studies/StudyImportProgress.vue";
-import { FileUp, PanelLeftClose, Pencil } from "@lucide/vue";
-import { db, select, selectFirst } from "@services/database";
+import { db, select } from "@services/database";
 import { useStudyImport } from "@stores/useStudyImport";
 import { computed, ref, shallowRef, watch } from "vue";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 const props = defineProps<{
   studyId: number;
   chapterId?: number;
   lineId?: number;
 }>();
-defineEmits<{
-  collapse: [];
-}>();
 
-const study = shallowRef<{ id: number; name: string }>();
 const chapters = shallowRef<{ id: number; name: string; line_count: number }[]>();
 const openChapterIds = ref(new Set<number>());
 const chapterListKey = ref(0);
@@ -86,8 +45,7 @@ const chapterListKey = ref(0);
 const studyImport = useStudyImport();
 const isImporting = computed(() => studyImport.job?.studyId === props.studyId);
 
-async function loadStudy() {
-  const studyQuery = db.selectFrom("studies").select(["id", "name"]).where("id", "=", props.studyId).compile();
+async function loadChapters() {
   const chapterQuery = db
     .selectFrom("chapters")
     .leftJoin("lines", "lines.chapter", "chapters.id")
@@ -96,7 +54,7 @@ async function loadStudy() {
     .groupBy("chapters.id")
     .orderBy("chapters.id")
     .compile();
-  [study.value, chapters.value] = await Promise.all([selectFirst(studyQuery), select(chapterQuery)]);
+  chapters.value = await select(chapterQuery);
 }
 
 function toggleChapter(chapterId: number, open: boolean) {
@@ -104,7 +62,7 @@ function toggleChapter(chapterId: number, open: boolean) {
   else openChapterIds.value.delete(chapterId);
 }
 
-watch(() => props.studyId, loadStudy, { immediate: true });
+watch(() => props.studyId, loadChapters, { immediate: true });
 
 watch(
   () => props.chapterId,
@@ -117,7 +75,7 @@ watch(
 // Remounting the chapter items makes the open ones fetch their lines again
 watch(isImporting, async (importing) => {
   if (importing) return;
-  await loadStudy();
+  await loadChapters();
   chapterListKey.value++;
 });
 </script>
