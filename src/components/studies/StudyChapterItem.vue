@@ -2,18 +2,13 @@
   <Collapsible v-model:open="open" as="li" role="treeitem" :aria-expanded="open">
     <div class="group/chapter hover:bg-muted relative flex items-center rounded-md">
       <CollapsibleTrigger
-        class="focus-visible:ring-ring/50 flex min-w-0 grow items-center gap-1.5 rounded-md px-2 py-1.5 text-left outline-none focus-visible:ring-3"
+        class="focus-visible:ring-ring/50 flex min-w-0 grow items-center gap-1.5 rounded-md px-2 py-1.5 text-left outline-none group-hover/chapter:pr-8 group-has-[a:focus-visible]/chapter:pr-8 focus-visible:ring-3"
       >
         <ChevronRight
           class="text-muted-foreground size-4 shrink-0 transition-transform"
           :class="{ 'rotate-90': open }"
         />
         <span class="truncate font-medium" :title="chapter.name">{{ chapter.name }}</span>
-        <span
-          class="text-muted-foreground ml-auto shrink-0 pl-2 text-xs tabular-nums group-hover/chapter:invisible group-has-[a:focus-visible]/chapter:invisible"
-        >
-          {{ chapter.line_count }}
-        </span>
       </CollapsibleTrigger>
       <Tooltip>
         <TooltipTrigger as-child>
