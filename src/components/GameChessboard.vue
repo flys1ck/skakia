@@ -109,7 +109,9 @@ watch(
 /* Chessground rounds the board down to whole-pixel squares, so it can end a few pixels short of the wrapper. */
 .board-card cg-container {
   border-radius: var(--board-radius);
+  /* The hairline keeps the board's edge visible where light squares meet the near-identical page background. */
   box-shadow:
+    0 0 0 1px oklch(0.4 0.08 15 / 10%),
     0 2px 4px oklch(0.4 0.08 15 / 8%),
     0 12px 32px oklch(0.4 0.08 15 / 16%);
 }
