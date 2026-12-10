@@ -42,6 +42,11 @@ jobs:
         with:
           # Those targets are only used on macos runners so it's in an `if` to slightly speed up windows and linux builds.
           targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      # The apt cache action skips `apt-get update` on GitHub runners. On a cache miss it then installs
+      # from the runner image's package lists, which 404 once the mirror has newer versions.
+      - name: Update apt package lists
+        if: matrix.platform == 'ubuntu-22.04'
+        run: sudo apt-get update
       # Cached because the Ubuntu mirror sometimes serves these packages at ~90 kB/s.
       # Same inputs as in build.yml so releases reuse the cache saved on main.
       - name: Install Linux dependencies
@@ -49,7 +54,7 @@ jobs:
         uses: awalsh128/cache-apt-pkgs-action@v1.6.3
         with:
           packages: libwebkit2gtk-4.1-dev libayatana-appindicator3-dev
-          version: ${{ matrix.platform }}-1
+          version: ${{ matrix.platform }}-2
       - name: Install frontend dependencies
         run: bun install --frozen-lockfile
       - uses: actions/cache@v5
