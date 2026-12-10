@@ -52,7 +52,7 @@ export function useGame() {
     });
   }
 
-  function createNewGame() {
+  function resetBoard() {
     pos.reset();
     fen.value = makeFen(pos.toSetup());
     isPromoting.value = false;
@@ -287,7 +287,7 @@ export function useGame() {
     promotionColor,
     promotionStyles,
     initializeBoard,
-    createNewGame,
+    resetBoard,
     loadPgn,
     cancelPromotion,
     promote,
