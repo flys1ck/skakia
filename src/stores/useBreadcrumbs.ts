@@ -1,9 +1,8 @@
 import { defineStore } from "pinia";
-import { ref, type Component } from "vue";
+import { ref } from "vue";
 import { RouteLocationRaw } from "vue-router";
 
-interface Breadcrumb {
-  icon?: Component;
+export interface Breadcrumb {
   name: string;
   to: RouteLocationRaw;
 }

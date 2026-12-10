@@ -62,7 +62,7 @@ const { setBreadcrumbs } = useBreadcrumbs();
 setBreadcrumbs([
   navigationItems.studies,
   {
-    name: "New Study",
+    name: "New study",
     to: "/studies/new",
   },
 ]);

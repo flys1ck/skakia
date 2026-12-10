@@ -15,9 +15,11 @@
         <!-- 4px corners stay concentric with the 10px macOS window corner across the 6px frame. -->
         <div class="bg-background flex min-h-0 grow flex-col rounded-sm border border-white/60">
           <header
+            ref="header"
             data-tauri-drag-region
-            class="bg-card flex h-12 shrink-0 items-center gap-3 rounded-t-[3px] border-b pr-3 pl-4"
+            class="bg-card flex h-12 shrink-0 items-center gap-3 rounded-t-[3px] border-b px-3"
           >
+            <div id="topbar-start" class="contents" />
             <template v-if="studyOrigin.returnLink">
               <Button variant="outline" size="sm" class="shrink-0" as-child>
                 <RouterLink :to="studyOrigin.returnLink.to">
@@ -25,30 +27,19 @@
                   {{ studyOrigin.returnLink.label }}
                 </RouterLink>
               </Button>
-              <Separator orientation="vertical" class="mx-2" />
+              <Separator
+                orientation="vertical"
+                class="data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center"
+              />
             </template>
-            <Breadcrumb>
-              <BreadcrumbList>
-                <template v-for="(breadcrumb, i) in breadcrumbsStore.breadcrumbs" :key="breadcrumb.name">
-                  <BreadcrumbSeparator v-if="i !== 0" />
-                  <BreadcrumbItem>
-                    <BreadcrumbPage
-                      v-if="i === breadcrumbsStore.breadcrumbs.length - 1"
-                      class="flex items-center gap-2"
-                    >
-                      <Component v-if="breadcrumb.icon" :is="breadcrumb.icon" class="size-5 shrink-0" />
-                      {{ breadcrumb.name }}
-                    </BreadcrumbPage>
-                    <BreadcrumbLink v-else as-child>
-                      <RouterLink :to="breadcrumb.to" class="flex items-center gap-2">
-                        <Component v-if="breadcrumb.icon" :is="breadcrumb.icon" class="size-5 shrink-0" />
-                        {{ breadcrumb.name }}
-                      </RouterLink>
-                    </BreadcrumbLink>
-                  </BreadcrumbItem>
-                </template>
-              </BreadcrumbList>
-            </Breadcrumb>
+            <div ref="breadcrumbSlot" data-tauri-drag-region class="relative min-w-0 grow basis-0">
+              <TopbarBreadcrumbs :breadcrumbs="breadcrumbsStore.breadcrumbs" :collapsed="areBreadcrumbsCollapsed" />
+              <!-- Measures the uncollapsed breadcrumbs, so they expand again once there is room. -->
+              <div aria-hidden="true" class="pointer-events-none invisible absolute size-0 overflow-hidden">
+                <TopbarBreadcrumbs ref="breadcrumbMeasure" class="w-max" :breadcrumbs="breadcrumbsStore.breadcrumbs" />
+              </div>
+            </div>
+            <div id="topbar-end" class="flex shrink-0 items-center gap-2" />
           </header>
           <!--
             Suspense must stay inside RouterView: around it, Vue holds back RouterView updates while an async page is pending, and a page that fails to load blocks navigation.
@@ -71,20 +62,25 @@
 <script setup lang="ts">
 import NavigationSidebar from "@components/NavigationSidebar.vue";
 import SettingsDialog from "@components/settings/SettingsDialog.vue";
+import TopbarBreadcrumbs from "@components/topbar/TopbarBreadcrumbs.vue";
+import { topbarCompactKey } from "@components/topbar/topbarCompact";
 import { ArrowLeft } from "@lucide/vue";
 import { useBreadcrumbs } from "@stores/useBreadcrumbs";
 import { useStudyOrigin } from "@stores/useStudyOrigin";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
+import { useElementSize } from "@vueuse/core";
+import { computed, provide, useTemplateRef } from "vue";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 
 const breadcrumbsStore = useBreadcrumbs();
 const studyOrigin = useStudyOrigin();
+
+const { width: headerWidth } = useElementSize(useTemplateRef("header"));
+const { width: breadcrumbSlotWidth } = useElementSize(useTemplateRef("breadcrumbSlot"));
+const { width: breadcrumbFullWidth } = useElementSize(useTemplateRef("breadcrumbMeasure"));
+const areBreadcrumbsCollapsed = computed(() => breadcrumbFullWidth.value > breadcrumbSlotWidth.value);
+provide(
+  topbarCompactKey,
+  computed(() => headerWidth.value > 0 && headerWidth.value < 640)
+);
 </script>
