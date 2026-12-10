@@ -1,5 +1,5 @@
 <template>
-  <GameMain class="min-w-0" :game="game" />
+  <GameMain v-if="initialOrientation" class="min-w-0" :game="game" :orientation="initialOrientation" />
 </template>
 
 <script setup lang="ts">
@@ -8,7 +8,7 @@ import { useGame } from "@composables/useGame";
 import { navigationItems } from "@data/navigationItems";
 import { db, selectFirst } from "@services/database";
 import { useBreadcrumbs } from "@stores/useBreadcrumbs";
-import { watch } from "vue";
+import { shallowRef, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 const { setBreadcrumbs } = useBreadcrumbs();
@@ -16,6 +16,8 @@ const { setBreadcrumbs } = useBreadcrumbs();
 const route = useRoute("/studies/[studyId]/(workspace)/chapters/[chapterId]/lines/[lineId]");
 const router = useRouter();
 const game = useGame();
+// The board mounts once the line is loaded, so it never shows the start position or the wrong side first.
+const initialOrientation = shallowRef<"white" | "black">();
 
 watch(
   () => [route.params.lineId, route.hash],
@@ -47,6 +49,7 @@ watch(
 
     game.setOrientation(line.orientation as "white" | "black");
     game.loadPgn(line.pgn);
+    initialOrientation.value ??= line.orientation as "white" | "black";
     if (!game.tree.root.value) return;
 
     if (route.hash) game.setActivePositionByKey(decodeURIComponent(route.hash.slice(1)));
