@@ -6,7 +6,7 @@
     class="not-first:-mt-px not-last:border-b-0 [&_[data-slot=accordion-content]]:animate-none!"
   >
     <AccordionTrigger
-      class="bg-border hover:bg-foreground/15 items-center gap-1.5 rounded-none border-y-[color-mix(in_oklab,var(--foreground)_20%,var(--card))]! px-3 py-2 text-xs transition-none hover:no-underline"
+      class="bg-muted hover:bg-foreground/7 border-y-border! items-center gap-1.5 rounded-none px-3 py-2 text-xs transition-none hover:no-underline"
     >
       <span class="flex grow items-center justify-between gap-2">
         <span>{{ heading }}</span>

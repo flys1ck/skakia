@@ -24,7 +24,7 @@
             :key="section.value"
             :value="section.value"
             :class="{ 'mt-auto': section.value === 'credits' }"
-            class="text-foreground/80 hover:bg-accent hover:text-foreground focus-visible:ring-ring/50 data-[state=active]:bg-accent data-[state=active]:text-foreground flex w-full items-center gap-2.5 px-5 py-2 text-left text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset [&_svg]:size-4 [&_svg]:shrink-0"
+            class="text-foreground/80 hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 data-[state=active]:bg-foreground/10 data-[state=active]:text-foreground flex w-full items-center gap-2.5 px-5 py-2 text-left text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset [&_svg]:size-4 [&_svg]:shrink-0"
           >
             <Component :is="section.icon" />
             {{ section.label }}

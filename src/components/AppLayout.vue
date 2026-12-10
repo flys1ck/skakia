@@ -14,7 +14,10 @@
       >
         <!-- 4px corners stay concentric with the 10px macOS window corner across the 6px frame. -->
         <div class="bg-background flex min-h-0 grow flex-col rounded-sm border border-white/60">
-          <header data-tauri-drag-region class="flex h-12 shrink-0 items-center gap-3 border-b pr-3 pl-4">
+          <header
+            data-tauri-drag-region
+            class="bg-card flex h-12 shrink-0 items-center gap-3 rounded-t-[3px] border-b pr-3 pl-4"
+          >
             <template v-if="studyOrigin.returnLink">
               <Button variant="outline" size="sm" class="shrink-0" as-child>
                 <RouterLink :to="studyOrigin.returnLink.to">

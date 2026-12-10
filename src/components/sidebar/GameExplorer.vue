@@ -27,7 +27,7 @@
     >
       <div v-for="chapter in linesByChapter" :key="chapter.id" class="not-first:border-t">
         <h4
-          class="bg-muted flex items-baseline gap-1 border-b px-4 py-1 text-xs whitespace-nowrap"
+          class="bg-muted/50 flex items-baseline gap-1 border-b px-4 py-1 text-xs whitespace-nowrap"
           :title="`${chapter.studyName} › ${chapter.name}`"
         >
           <!-- The study name repeats across its chapters, so it gives up its space first -->
