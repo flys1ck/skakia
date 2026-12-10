@@ -25,6 +25,7 @@ interface MultiPvInfo {
   id: number;
   principleVariation: UciMove[];
   evaluatedScore: string;
+  favoredColor?: "white" | "black";
 }
 
 export async function useEvaluation(fen: Ref<string>, options?: UseEvaluationOptions) {
@@ -107,16 +108,26 @@ export async function useEvaluation(fen: Ref<string>, options?: UseEvaluationOpt
     }
   );
 
-  function getEvaluatedScore(centipawns: number | undefined, mate: number | undefined): string {
+  function getEvaluatedScore(
+    centipawns: number | undefined,
+    mate: number | undefined
+  ): Pick<MultiPvInfo, "evaluatedScore" | "favoredColor"> {
+    const isWhiteToMove = currentTurnColor.value === "white";
     if (mate !== undefined) {
-      const score = currentTurnColor.value === "white" ? mate : -mate;
-      return `${score < 0 ? "-" : ""}#${Math.abs(score)}`;
+      const score = isWhiteToMove ? mate : -mate;
+      // "mate 0" means the side to move is already mated, so the other side is the one ahead
+      return {
+        evaluatedScore: `${score < 0 ? "-" : ""}#${Math.abs(score)}`,
+        favoredColor: mate > 0 === isWhiteToMove ? "white" : "black",
+      };
     }
-    if (centipawns === undefined) return "-";
-    const pawnAdvantage = centipawns / 100;
-    const score = currentTurnColor.value === "white" ? pawnAdvantage : -pawnAdvantage;
-    if (score === 0) return "0.00";
-    return `${score > 0 ? "+" : ""}${score.toFixed(2)}`;
+    if (centipawns === undefined) return { evaluatedScore: "-" };
+    const score = (isWhiteToMove ? centipawns : -centipawns) / 100;
+    if (score === 0) return { evaluatedScore: "0.00" };
+    return {
+      evaluatedScore: `${score > 0 ? "+" : ""}${score.toFixed(2)}`,
+      favoredColor: score > 0 ? "white" : "black",
+    };
   }
 
   function onEngineResponse(line: string) {
@@ -156,7 +167,7 @@ export async function useEvaluation(fen: Ref<string>, options?: UseEvaluationOpt
       multiPvInfo.value[_multipv - 1] = {
         id: _multipv - 1,
         principleVariation: _principleVariation,
-        evaluatedScore: getEvaluatedScore(_centipawns, _mate),
+        ...getEvaluatedScore(_centipawns, _mate),
       };
       multiPvInfo.value = multiPvInfo.value.filter((info) => info.id < multiPvOption.value);
     } else if (command instanceof BestMoveCommand) {

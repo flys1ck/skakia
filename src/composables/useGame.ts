@@ -5,6 +5,7 @@ import { Color, Key, Piece } from "@lichess-org/chessground/types";
 import { key2pos } from "@lichess-org/chessground/util";
 import { playAudio } from "@utilities/audio";
 import { getPositionKey, isPromotion } from "@utilities/move";
+import type { LineMove } from "@utilities/moves";
 import { Chess } from "chessops/chess";
 import { makeFen, parseFen } from "chessops/fen";
 import { makeSanAndPlay } from "chessops/san";
@@ -18,6 +19,7 @@ export function useGame() {
   let board: ReturnType<typeof useChessground> | undefined;
   const tree = useGameTree();
   const fen = ref(makeFen(pos.toSetup()));
+  const orientation = shallowRef<Color>("white");
 
   // TODO: promotion to own composable
   const isPromoting = ref(false);
@@ -50,6 +52,7 @@ export function useGame() {
       position,
       onMove: processMove,
     });
+    orientation.value = board.getOrientation();
   }
 
   function resetBoard() {
@@ -258,6 +261,7 @@ export function useGame() {
 
   function toggleOrientation() {
     board?.toggleOrientation();
+    if (board) orientation.value = board.getOrientation();
     if (isPromoting.value) placePromotion();
   }
 
@@ -280,8 +284,22 @@ export function useGame() {
     }
   }
 
+  function playLine(moves: LineMove[]) {
+    let node = tree.activeNode.value;
+    for (const { san, fen: moveFen, lastMove, piece, isCheck } of moves) {
+      node = tree.addNode(moveFen, {
+        move: { source: lastMove[0], destination: lastMove[1], san, isCapture: san.includes("x"), isCheck, piece },
+      });
+    }
+    if (!node) return;
+
+    void playAudio(node.move?.isCapture ? "capture" : "move");
+    setActivePosition(node);
+  }
+
   return {
     fen,
+    orientation,
     tree,
     isPromoting,
     promotionColor,
@@ -296,6 +314,7 @@ export function useGame() {
     toggleOrientation,
     setOrientation,
     playMove,
+    playLine,
     setAutoShapes,
     toPreviousMove,
     toNextMove,

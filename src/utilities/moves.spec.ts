@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getFinalPosition, getMoveStringFromSan } from "./moves";
+import { getFinalPosition, getLineMoves, getMoveStringFromSan } from "./moves";
 
 describe("getMoveStringFromSan", () => {
   it("should return empty string when no moves are provided", () => {
@@ -104,5 +104,34 @@ describe("getFinalPosition", () => {
       fen: "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
       lastMove: ["e2", "e4"],
     });
+  });
+});
+
+describe("getLineMoves", () => {
+  const startFen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+
+  it("numbers White's moves", () => {
+    const moves = getLineMoves(["e2e4", "e7e5", "g1f3"], startFen);
+    expect(moves.map((move) => [move.moveNumber, move.san])).toEqual([
+      ["1.", "e4"],
+      [undefined, "e5"],
+      ["2.", "Nf3"],
+    ]);
+    expect(moves[2].fen).toBe("rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2");
+    expect(moves[2].lastMove).toEqual(["g1", "f3"]);
+  });
+
+  it("numbers a first move by Black", () => {
+    const moves = getLineMoves(["b8c6"], "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2");
+    expect(moves.map((move) => [move.moveNumber, move.san])).toEqual([["2...", "Nc6"]]);
+  });
+
+  it("plays castling and promotion", () => {
+    expect(getLineMoves(["e1g1"], "4k3/8/8/8/8/8/8/4K2R w K - 0 1")[0].san).toBe("O-O");
+    expect(getLineMoves(["a7a8q"], "4k3/P7/8/8/8/8/8/4K3 w - - 0 1")[0].san).toBe("a8=Q+");
+  });
+
+  it("stops at an illegal move", () => {
+    expect(getLineMoves(["e2e4", "e2e4", "g1f3"], startFen)).toHaveLength(1);
   });
 });

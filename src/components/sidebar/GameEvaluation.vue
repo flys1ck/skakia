@@ -2,22 +2,23 @@
   <Popover>
     <!-- Anchored to the panel so the lines stay visible while adjusting them. Without a custom anchor, PopoverTrigger inside Tooltip would anchor the tooltip -->
     <PopoverAnchor class="flex flex-col border-b">
-      <div class="flex items-center gap-2 p-2">
-        <span class="flex w-16 items-center justify-center font-medium">
-          {{ multiPvInfo.length > 0 ? multiPvInfo[0].evaluatedScore : "-" }}
+      <div class="flex items-center gap-3 p-2">
+        <span
+          class="w-14 shrink-0 text-center text-base font-semibold tabular-nums"
+          :class="{ 'text-muted-foreground': !isEvaluationEnabled }"
+        >
+          {{ isEvaluationEnabled ? (bestLine?.evaluatedScore ?? "…") : "–" }}
         </span>
-        <div class="flex grow flex-col gap-1">
-          <span class="text-sm">{{ engineName }}</span>
-          <div class="flex gap-4">
-            <div class="flex flex-col text-xs">
-              <span class="text-muted-foreground font-thin tracking-widest uppercase">Depth</span>
-              <span>{{ depth }} / {{ computedDepth }}</span>
-            </div>
-            <div class="flex flex-col text-xs">
-              <span class="text-muted-foreground font-thin tracking-widest uppercase">Nodes/s</span>
-              <span>{{ nodesPerSecond }}</span>
-            </div>
-          </div>
+        <div class="flex min-w-0 grow flex-col">
+          <span class="text-muted-foreground truncate text-xs font-medium">{{ engineName }}</span>
+          <span v-if="isEvaluationEnabled" class="flex gap-3 text-xs tabular-nums">
+            <span>
+              <span class="text-muted-foreground">Depth</span> {{ depth
+              }}<span class="text-muted-foreground">/{{ computedDepth }}</span>
+            </span>
+            <span>{{ NODES_FORMAT.format(nodesPerSecond) }} <span class="text-muted-foreground">n/s</span></span>
+          </span>
+          <span v-else class="text-muted-foreground text-xs">Turn on to analyze this position</span>
         </div>
         <Tooltip>
           <TooltipTrigger as-child>
@@ -37,12 +38,46 @@
           :style="`transform: scaleX(${depth / computedDepth})`"
         ></span>
       </div>
-      <ol v-if="multiPvInfo.length" class="divide-y border-t">
-        <li v-for="info in multiPvInfo" :key="info.id" class="text-muted-foreground line-clamp-1 p-1 text-sm">
-          <span class="inline-block w-10 text-end font-medium">{{ info.evaluatedScore }}</span>
-          <span class="ml-2">{{ getMovesStringFromUci(info.principleVariation, fen) }}</span>
-        </li>
-      </ol>
+      <!-- One tooltip for all moves, anchored to the hovered line so it never covers the other lines -->
+      <Tooltip v-if="isEvaluationEnabled && lines.length" :open="!!previewedMove">
+        <TooltipTrigger as-child :reference="hoveredMove?.row">
+          <ol class="divide-y border-t" @pointerleave="hoveredMove = undefined">
+            <li v-for="line in lines" :key="line.id" class="flex items-center gap-3 px-2 py-1 text-sm">
+              <span
+                class="ring-foreground/10 w-14 shrink-0 rounded-sm py-px text-center text-xs font-semibold tabular-nums ring-1"
+                :class="SCORE_COLORS[line.favoredColor ?? 'even']"
+              >
+                {{ line.evaluatedScore }}
+              </span>
+              <span
+                class="-ml-0.5 min-w-0 overflow-hidden mask-[linear-gradient(to_right,black_85%,transparent)] whitespace-nowrap"
+              >
+                <button
+                  v-for="(move, index) in line.moves"
+                  :key="index"
+                  type="button"
+                  class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground rounded-sm px-0.5 outline-none"
+                  @pointerenter="hoverMove($event, line.id, index)"
+                  @focus="hoverMove($event, line.id, index)"
+                  @blur="hoveredMove = undefined"
+                  @click="playLine(line.moves.slice(0, index + 1))"
+                >
+                  <span v-if="move.moveNumber" class="mr-0.5 opacity-70">{{ move.moveNumber }}</span
+                  >{{ move.san }}
+                </button>
+              </span>
+            </li>
+          </ol>
+        </TooltipTrigger>
+        <!-- Chessground sizes the board from its scaled rect and only re-measures on layout changes, so a zoom-in animation would leave it too small -->
+        <TooltipContent
+          side="left"
+          :side-offset="8"
+          class="bg-card rounded-lg border p-1.5 shadow-xl [--tw-enter-scale:1]! [--tw-exit-scale:1]! [&>span:has(>svg)]:hidden"
+        >
+          <GameBoardThumbnail v-if="shownMove" class="w-48" :position="shownMove" :orientation="orientation" />
+        </TooltipContent>
+      </Tooltip>
     </PopoverAnchor>
     <!-- The board's move shortcuts listen on window, so slider arrow keys would also change the move -->
     <PopoverContent side="left" align="start" class="w-64 p-4" @keydown.left.right.up.down.stop>
@@ -56,24 +91,34 @@
 
 <script setup lang="ts">
 import BaseSliderField from "@components/base/BaseSliderField.vue";
+import GameBoardThumbnail from "@components/games/GameBoardThumbnail.vue";
 import { useEvaluation } from "@composables/useEvaluation";
 import { Key } from "@lichess-org/chessground/types";
 import { Settings2 } from "@lucide/vue";
 import { useSettings } from "@stores/useSettings";
-import { getMovesStringFromUci } from "@utilities/moves";
+import { type LineMove, getLineMoves } from "@utilities/moves";
 import { storeToRefs } from "pinia";
-import { Ref, computed, onUnmounted, watch } from "vue";
+import { Ref, computed, onUnmounted, ref, watch } from "vue";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
+const SCORE_COLORS = {
+  white: "bg-white text-neutral-900",
+  black: "bg-neutral-900 text-white",
+  even: "bg-muted text-foreground",
+};
+const NODES_FORMAT = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
+
 const props = defineProps<{
   fen: Ref<string>;
+  orientation: "white" | "black";
 }>();
 const emit = defineEmits<{
-  (e: "update:bestmoves", move: { score: string; from: Key; to: Key }[]): void;
+  "update:bestmoves": [moves: { score: string; from: Key; to: Key }[]];
+  playLine: [moves: LineMove[]];
 }>();
 
 const { engineDepth, engineLines } = storeToRefs(useSettings());
@@ -89,6 +134,11 @@ const {
   killProcess,
 } = await useEvaluation(props.fen, { depth: engineDepth, multipv: engineLines });
 
+const lines = computed(() =>
+  multiPvInfo.value.map((info) => ({ ...info, moves: getLineMoves(info.principleVariation, props.fen.value) }))
+);
+const bestLine = computed(() => lines.value[0]);
+
 watch(multiPvInfo, () => {
   const bestMoves = multiPvInfo.value.map((info) => ({
     score: info.evaluatedScore,
@@ -98,6 +148,28 @@ watch(multiPvInfo, () => {
 
   emit("update:bestmoves", bestMoves);
 });
+
+const hoveredMove = ref<{ lineId: number; index: number; row?: HTMLElement }>();
+const previewedMove = computed(() => {
+  const hovered = hoveredMove.value;
+  if (!isEvaluationEnabled.value || !hovered) return undefined;
+  return lines.value.find(({ id }) => id === hovered.lineId)?.moves[hovered.index];
+});
+// Keeps the board in the tooltip while it fades out
+const shownMove = ref<LineMove>();
+watch(previewedMove, (move) => {
+  if (move) shownMove.value = move;
+});
+
+function hoverMove(event: Event, lineId: number, index: number) {
+  const row = (event.currentTarget as HTMLElement).closest("li") ?? undefined;
+  hoveredMove.value = { lineId, index, row };
+}
+
+function playLine(moves: LineMove[]) {
+  hoveredMove.value = undefined;
+  emit("playLine", moves);
+}
 
 onUnmounted(async () => await killProcess());
 </script>
