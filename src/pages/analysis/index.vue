@@ -1,5 +1,5 @@
 <template>
-  <GameMain :game="game" show-new-game />
+  <GameMain :game="game" show-reset-board />
 </template>
 
 <script setup lang="ts">
@@ -13,7 +13,7 @@ import { useRoute } from "vue-router";
 const route = useRoute();
 const keptGame = useStudyOrigin().takeGame(route.fullPath);
 const game = keptGame ?? useGame();
-if (!keptGame) game.createNewGame();
+if (!keptGame) game.resetBoard();
 
 definePage({
   alias: "/",

@@ -31,13 +31,13 @@
         </div>
         <div class="grid grid-cols-[1fr_auto_1fr] items-center border-t p-4">
           <div>
-            <Tooltip v-if="showNewGame">
+            <Tooltip v-if="showResetBoard">
               <TooltipTrigger as-child>
-                <Button variant="ghost" size="icon-sm" aria-label="New game" @click="game.createNewGame">
-                  <Plus />
+                <Button variant="ghost" size="icon-sm" aria-label="Reset board" @click="game.resetBoard">
+                  <RotateCcw />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>New game</TooltipContent>
+              <TooltipContent>Reset board</TooltipContent>
             </Tooltip>
           </div>
           <div class="flex items-center justify-center gap-4">
@@ -114,7 +114,7 @@
             <Tooltip>
               <TooltipTrigger as-child>
                 <Button variant="ghost" size="icon-sm" aria-label="Flip board" @click="game.toggleOrientation">
-                  <FlipVertical2 />
+                  <ArrowUpDown />
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
@@ -145,12 +145,12 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  ArrowUpDown,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
-  FlipVertical2,
-  Plus,
+  RotateCcw,
 } from "@lucide/vue";
 import { ref, watch } from "vue";
 import { Button } from "@/components/ui/button";
@@ -160,7 +160,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 
 const props = defineProps<{
   game: ReturnType<typeof useGame>;
-  showNewGame?: boolean;
+  showResetBoard?: boolean;
 }>();
 
 const TABS = ["Game", "Explorer"];
