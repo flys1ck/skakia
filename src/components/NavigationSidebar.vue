@@ -2,7 +2,7 @@
   <nav
     aria-label="Main"
     data-tauri-drag-region
-    class="text-sidebar-foreground macos:pt-16 flex w-18 shrink-0 flex-col items-center gap-5 pt-3 pb-4"
+    class="text-sidebar-foreground macos:pt-16 flex w-20 shrink-0 flex-col items-center gap-5 pt-3 pb-4"
   >
     <ul class="flex flex-col items-center gap-3">
       <li v-for="{ icon, name, to } in mainNavigationItems" :key="to">

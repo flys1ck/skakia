@@ -66,7 +66,7 @@
         "shadow": false,
         "titleBarStyle": "Overlay",
         "hiddenTitle": true,
-        "trafficLightPosition": { "x": 13, "y": 23 },
+        "trafficLightPosition": { "x": 13, "y": 29 },
         "windowEffects": {
           "effects": ["hudWindow", "mica"],
           "state": "active"
