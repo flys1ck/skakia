@@ -30,7 +30,7 @@
     <StudyWorkspacePanel
       v-show="isPanelOpen"
       id="study-workspace-panel"
-      class="bg-card w-60 shrink-0 border-r xl:w-72"
+      class="bg-card m-2 max-h-[calc(100%-1rem)] w-60 shrink-0 self-start rounded-lg border shadow-sm xl:w-72"
       :study-id="studyId"
       :chapter-id="chapterId"
       :line-id="lineId"
