@@ -5,19 +5,21 @@
       <StudyImportProgress />
     </div>
     <div class="grow overflow-y-auto p-1.5">
-      <ul v-if="!chapters" class="flex flex-col gap-1">
-        <li v-for="index in 8" :key="index" class="px-2 py-1.5"><Skeleton class="h-4 w-full" /></li>
+      <!-- Its own key: v-if branches are keyed 0, 1, …, which would collide with chapterListKey -->
+      <ul v-if="!chapters" key="loading" class="flex flex-col gap-1">
+        <li v-for="index in 8" :key="index" class="px-2 py-2"><Skeleton class="h-4 w-full" /></li>
       </ul>
       <p v-else-if="!chapters.length" class="text-muted-foreground p-2 text-xs italic">No chapters yet</p>
-      <ul v-else :key="chapterListKey" role="tree">
+      <ul v-else :key="chapterListKey" role="tree" class="flex flex-col gap-1">
         <StudyChapterItem
           v-for="chapter in chapters"
           :key="chapter.id"
           :study-id="studyId"
           :chapter="chapter"
           :active-line-id="lineId"
-          :open="openChapterIds.has(chapter.id)"
-          @update:open="(open) => toggleChapter(chapter.id, open)"
+          :active="chapter.id === chapterId"
+          :open="openChapterId === chapter.id"
+          @update:open="(open) => (openChapterId = open ? chapter.id : undefined)"
         />
       </ul>
     </div>
@@ -39,7 +41,7 @@ const props = defineProps<{
 }>();
 
 const chapters = shallowRef<{ id: number; name: string; line_count: number }[]>();
-const openChapterIds = ref(new Set<number>());
+const openChapterId = ref<number>();
 const chapterListKey = ref(0);
 
 const studyImport = useStudyImport();
@@ -57,17 +59,12 @@ async function loadChapters() {
   chapters.value = await select(chapterQuery);
 }
 
-function toggleChapter(chapterId: number, open: boolean) {
-  if (open) openChapterIds.value.add(chapterId);
-  else openChapterIds.value.delete(chapterId);
-}
-
 watch(() => props.studyId, loadChapters, { immediate: true });
 
 watch(
   () => props.chapterId,
   (chapterId) => {
-    if (chapterId) openChapterIds.value.add(chapterId);
+    if (chapterId) openChapterId.value = chapterId;
   },
   { immediate: true }
 );
