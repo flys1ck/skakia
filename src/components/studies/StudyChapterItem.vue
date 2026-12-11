@@ -8,7 +8,9 @@
           class="text-muted-foreground size-4 shrink-0 transition-transform"
           :class="{ 'rotate-90': open }"
         />
-        <span class="truncate font-medium" :title="chapter.name">{{ chapter.name }}</span>
+        <BaseTruncationTooltip :text="chapter.name">
+          <span class="truncate font-medium">{{ chapter.name }}</span>
+        </BaseTruncationTooltip>
       </CollapsibleTrigger>
       <Tooltip>
         <TooltipTrigger as-child>
@@ -36,9 +38,9 @@
               :class="line.id === activeLineId ? 'bg-foreground/10 text-foreground' : 'hover:bg-muted'"
               :data-active="line.id === activeLineId || undefined"
             >
-              <span class="truncate" :class="{ 'font-medium': line.id === activeLineId }" :title="line.name">{{
-                line.name
-              }}</span>
+              <BaseTruncationTooltip :text="line.name">
+                <span class="truncate" :class="{ 'font-medium': line.id === activeLineId }">{{ line.name }}</span>
+              </BaseTruncationTooltip>
               <span v-if="line.preview" class="text-muted-foreground truncate text-xs">{{ line.preview }}</span>
             </RouterLink>
           </li>
@@ -56,6 +58,7 @@
 </template>
 
 <script setup lang="ts">
+import BaseTruncationTooltip from "@components/base/BaseTruncationTooltip.vue";
 import { ChevronRight, Pencil } from "@lucide/vue";
 import { db, select } from "@services/database";
 import { getLinePreviews } from "@utilities/linePreview";

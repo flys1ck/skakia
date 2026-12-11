@@ -26,38 +26,38 @@
       :count="pluralize(studies.lineTotal, 'line')"
     >
       <div v-for="chapter in linesByChapter" :key="chapter.id" class="not-first:border-t">
-        <h4
-          class="bg-muted/50 flex items-baseline gap-1 border-b px-4 py-1 text-xs whitespace-nowrap"
-          :title="`${chapter.studyName} › ${chapter.name}`"
-        >
-          <!-- The study name repeats across its chapters, so it gives up its space first -->
-          <span class="text-muted-foreground min-w-14 truncate">{{ chapter.studyName }}</span>
-          <span class="text-muted-foreground shrink-0">›</span>
-          <span class="max-w-[calc(100%-4.75rem)] shrink-0 truncate font-medium">{{ chapter.name }}</span>
-        </h4>
+        <BaseTruncationTooltip :text="`${chapter.studyName} › ${chapter.name}`">
+          <h4 class="bg-muted/50 flex items-baseline gap-1 border-b px-4 py-1 text-xs whitespace-nowrap">
+            <!-- The study name repeats across its chapters, so it gives up its space first -->
+            <span class="text-muted-foreground min-w-14 truncate">{{ chapter.studyName }}</span>
+            <span class="text-muted-foreground shrink-0">›</span>
+            <span class="max-w-[calc(100%-4.75rem)] shrink-0 truncate font-medium">{{ chapter.name }}</span>
+          </h4>
+        </BaseTruncationTooltip>
         <ul class="divide-y">
           <li v-for="line in chapter.lines" :key="line.line_id">
-            <RouterLink
-              :to="`/studies/${line.study_id}/chapters/${line.chapter_id}/lines/${line.line_id}/#${encodeURIComponent(line.position_key)}`"
-              class="hover:bg-muted block truncate px-4 py-1 text-sm"
-              :title="line.line_name"
-              @pointermove="
-                () =>
-                  game.setAutoShapes(
-                    [{ brush: 'paleTeal', orig: line.source as Key, dest: line.destination as Key }],
-                    'temporary'
-                  )
-              "
-              @pointerleave="() => game.setAutoShapes([], 'temporary')"
-              @click="
-                () => {
-                  studyOrigin.rememberOrigin(game);
-                  $emit('lineClick');
-                }
-              "
-            >
-              {{ line.line_name }}
-            </RouterLink>
+            <BaseTruncationTooltip :text="line.line_name">
+              <RouterLink
+                :to="`/studies/${line.study_id}/chapters/${line.chapter_id}/lines/${line.line_id}/#${encodeURIComponent(line.position_key)}`"
+                class="hover:bg-muted block truncate px-4 py-1 text-sm"
+                @pointermove="
+                  () =>
+                    game.setAutoShapes(
+                      [{ brush: 'paleTeal', orig: line.source as Key, dest: line.destination as Key }],
+                      'temporary'
+                    )
+                "
+                @pointerleave="() => game.setAutoShapes([], 'temporary')"
+                @click="
+                  () => {
+                    studyOrigin.rememberOrigin(game);
+                    $emit('lineClick');
+                  }
+                "
+              >
+                {{ line.line_name }}
+              </RouterLink>
+            </BaseTruncationTooltip>
           </li>
         </ul>
       </div>
@@ -140,6 +140,7 @@
 </template>
 
 <script setup lang="ts">
+import BaseTruncationTooltip from "@components/base/BaseTruncationTooltip.vue";
 import ExplorerMoveRow from "@components/sidebar/ExplorerMoveRow.vue";
 import ExplorerSection from "@components/sidebar/ExplorerSection.vue";
 import GameResultTag from "@components/sidebar/GameResultTag.vue";
