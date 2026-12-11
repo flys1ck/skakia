@@ -161,6 +161,8 @@ async function main(): Promise<void> {
   const commonGitDirectory = git("rev-parse", "--path-format=absolute", "--git-common-dir");
   if (gitDirectory !== commonGitDirectory) {
     const slug = worktreeSlug(git("rev-parse", "--show-toplevel"));
+    // Claude Code reuses worktree folders for later branches, so the folder name says little about what runs.
+    const windowLabel = git("branch", "--show-current") || slug;
     const identifier = `${BASE_IDENTIFIER}.${slug}`;
     const port = await findDevPort(slug);
     const tauriConfig = JSON.parse(readFileSync("src-tauri/tauri.conf.json", "utf8"));
@@ -170,7 +172,7 @@ async function main(): Promise<void> {
       app: {
         windows: tauriConfig.app.windows.map((window: { title: string }) => ({
           ...window,
-          title: `${window.title} (${slug})`,
+          title: `${window.title} (${windowLabel})`,
         })),
       },
     };

@@ -83,7 +83,7 @@ Kysely provides type-safe query building. Types are generated from the SQLite sc
 Parallel PRs each get a git worktree (Claude Code puts them in `.claude/worktrees/`). Start the app there with `bun run dev:worktree`, not `bun tauri dev`. In the main checkout the script deletes the `com.openchess.dev.<worktree-name>` data folders of worktrees that `git worktree list` no longer shows, then runs `bun tauri dev`. In a worktree it does that cleanup too, and:
 
 - sets the identifier to `com.openchess.dev.<worktree-name>`, which gives the worktree its own single-instance lock and app data folder;
-- runs Vite on its own port (from 1421 up, via `VITE_PORT`), and adds the worktree name to the window title;
+- runs Vite on its own port (from 1421 up, via `VITE_PORT`), and adds the branch name (or the worktree name on a detached HEAD) to the window title;
 - on first run, copies the main checkout's database into that data folder, so the branch's migrations only touch the copy. Delete the copy to seed it again;
 - copies `src-tauri/bin/` (Stockfish sidecar) from the main checkout if it is missing. `.worktreeinclude` already does this for worktrees Claude Code creates.
 
