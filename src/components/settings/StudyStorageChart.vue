@@ -9,9 +9,11 @@
       <ul role="list" class="space-y-4">
         <li v-for="study in studies" :key="study.id">
           <div class="flex items-baseline justify-between gap-4 text-sm">
-            <RouterLink :to="`/studies/${study.id}`" :title="study.name" class="truncate hover:underline">
-              {{ study.name }}
-            </RouterLink>
+            <BaseTruncationTooltip :text="study.name">
+              <RouterLink :to="`/studies/${study.id}`" class="truncate hover:underline">
+                {{ study.name }}
+              </RouterLink>
+            </BaseTruncationTooltip>
             <span class="text-muted-foreground shrink-0">{{ formatFileSize(study.size_bytes) }}</span>
           </div>
           <div class="bg-muted mt-1 h-2 overflow-hidden rounded-full" aria-hidden="true">
@@ -34,6 +36,7 @@
 </template>
 
 <script setup lang="ts">
+import BaseTruncationTooltip from "@components/base/BaseTruncationTooltip.vue";
 import { db, select } from "@services/database";
 import { formatFileSize } from "@utilities/fileSize";
 import { sql } from "kysely";
