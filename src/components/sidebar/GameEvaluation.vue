@@ -69,11 +69,11 @@
             </li>
           </ol>
         </TooltipTrigger>
-        <!-- Chessground sizes the board from its scaled rect and only re-measures on layout changes, so a zoom-in animation would leave it too small -->
+        <!-- Reka's hover delay flips the already open tooltip to delayed-open, which would replay the fade-in from transparent and show the main board through the preview -->
         <TooltipContent
           side="left"
           :side-offset="8"
-          class="bg-card rounded-lg border p-1.5 shadow-xl [--tw-enter-scale:1]! [--tw-exit-scale:1]! [&>span:has(>svg)]:hidden"
+          class="bg-card rounded-lg border p-1.5 shadow-xl [--tw-exit-scale:1]! data-[state=delayed-open]:animate-none! [&>span:has(>svg)]:hidden"
         >
           <GameBoardThumbnail v-if="shownMove" class="w-48" :position="shownMove" :orientation="orientation" />
         </TooltipContent>
