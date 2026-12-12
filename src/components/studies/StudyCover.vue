@@ -67,6 +67,7 @@ const props = defineProps<{
 
 const COLUMNS = 15;
 const ROWS = 20;
+const MIN_DENSITY = 0.2;
 const PIECE_URLS = import.meta.glob<string>("/src/assets/pieces/kosal/*.svg", {
   eager: true,
   query: "?url",
@@ -75,18 +76,20 @@ const PIECE_URLS = import.meta.glob<string>("/src/assets/pieces/kosal/*.svg", {
 
 const cover = computed(() => {
   const random = createSeededRandom(props.name);
-  // The first number chose the hue in assignCoverStyles; skipping it keeps each study's pattern unchanged.
+  // The first number chose the hue in assignCoverStyles; skipping it keeps the pattern independent of it.
   random();
   const { hue, piece: type } = props.coverStyle;
 
-  const originX = random() < 0.5 ? 0 : COLUMNS;
-  const originY = random() * ROWS;
-  const reach = Math.hypot(COLUMNS, ROWS) * (0.45 + random() * 0.25);
+  // The pattern is densest where the pieces leave the card empty: left of a single one, or between and above two.
+  const originX = props.side === "white" || props.side === "black" ? 0 : COLUMNS / 2;
+  const originY = ROWS * ((props.side === "both" ? 0.35 : 0.45) + random() * 0.2);
+  const reach = Math.hypot(COLUMNS, ROWS) * (0.65 + random() * 0.15);
   const pixels = [];
   for (let y = 0; y < ROWS; y++) {
     for (let x = 0; x < COLUMNS; x++) {
-      const density = 1 - Math.hypot(x + 0.5 - originX, y + 0.5 - originY) / reach;
-      if (density <= 0 || random() > density ** 1.5) continue;
+      const distance = Math.hypot(x + 0.5 - originX, y + 0.5 - originY);
+      const density = Math.max(MIN_DENSITY, 1 - distance / reach);
+      if (random() > density ** 1.5) continue;
       const size = random() < density * 0.5 ? 0.9 : 0.45;
       pixels.push({ x: x + (1 - size) / 2, y: y + (1 - size) / 2, size, opacity: 0.3 + random() * 0.6 * density });
     }
