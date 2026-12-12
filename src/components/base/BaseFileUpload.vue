@@ -1,27 +1,23 @@
 <template>
   <div>
-    <div class="flex flex-col items-center justify-center rounded-lg border border-dashed px-6 py-10">
+    <div class="flex flex-col items-center justify-center rounded-lg border px-6 py-10">
       <Upload class="text-muted-foreground size-12" />
-      <div class="text-muted-foreground mt-4 flex text-sm leading-6">
-        <label
-          for="file-upload"
-          class="text-primary focus-within:ring-ring/50 relative cursor-pointer rounded-md font-semibold focus-within:ring-3 focus-within:outline-hidden hover:underline"
-        >
-          Upload files
-          <input
-            ref="fileInputRef"
-            :accept="accept"
-            id="file-upload"
-            name="file-upload"
-            type="file"
-            class="sr-only"
-            :multiple="multiple"
-            @change="onUpload"
-          />
-        </label>
-        <p class="pl-1">or drag and drop</p>
-      </div>
-      <p class="text-muted-foreground text-xs leading-5">PGN up to 10MB</p>
+      <label
+        for="file-upload"
+        class="text-primary focus-within:ring-ring/50 relative mt-4 cursor-pointer rounded-md text-sm leading-6 font-semibold focus-within:ring-3 focus-within:outline-hidden hover:underline"
+      >
+        Upload files
+        <input
+          ref="fileInputRef"
+          :accept="accept"
+          id="file-upload"
+          name="file-upload"
+          type="file"
+          class="sr-only"
+          :multiple="multiple"
+          @change="onUpload"
+        />
+      </label>
     </div>
     <template v-if="files?.length">
       <div class="mt-2 space-x-2 text-sm">

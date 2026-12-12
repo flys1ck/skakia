@@ -1,10 +1,12 @@
 <template>
   <Field>
     <div class="flex items-center justify-between">
-      <Label>{{ label }}</Label>
-      <span class="text-muted-foreground text-sm">{{ model[0] }}{{ unit }}</span>
+      <FieldLabel>{{ label }}</FieldLabel>
+      <span class="text-muted-foreground text-sm tabular-nums">{{ model[0] }}{{ unit }}</span>
     </div>
+    <!-- As tall as the thumb, which otherwise overflows the track and eats into the gap below the label -->
     <Slider
+      class="h-3"
       :thumb-label="label"
       :min="min"
       :max="max"
@@ -16,8 +18,7 @@
 </template>
 
 <script setup lang="ts">
-import { Field } from "@/components/ui/field";
-import { Label } from "@/components/ui/label";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Slider } from "@/components/ui/slider";
 
 defineProps<{

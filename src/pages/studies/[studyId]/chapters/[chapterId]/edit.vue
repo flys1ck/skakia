@@ -9,8 +9,16 @@
           <FieldGroup>
             <Field :data-invalid="!!nameError">
               <FieldLabel for="chapter-name">Name</FieldLabel>
-              <Input id="chapter-name" name="name" spellcheck="false" :aria-invalid="!!nameError" v-model="name" />
-              <FieldError v-if="nameError">{{ nameError }}</FieldError>
+              <Input
+                ref="nameInput"
+                id="chapter-name"
+                name="name"
+                spellcheck="false"
+                :aria-invalid="!!nameError"
+                :aria-describedby="nameError ? 'chapter-name-error' : undefined"
+                v-model="name"
+              />
+              <FieldError v-if="nameError" id="chapter-name-error">{{ nameError }}</FieldError>
             </Field>
             <div>
               <Button type="submit">Save</Button>
@@ -25,10 +33,11 @@
 <script setup lang="ts">
 import BaseContainer from "@components/base/BaseContainer.vue";
 import BaseSettingsSection from "@components/base/BaseSettingsSection.vue";
+import { useFieldError } from "@composables/useFieldError";
 import { navigationItems } from "@data/navigationItems";
 import { db, execute, selectFirst } from "@services/database";
 import { useBreadcrumbs } from "@stores/useBreadcrumbs";
-import { onMounted, ref } from "vue";
+import { onMounted, ref, useTemplateRef } from "vue";
 import { useRoute } from "vue-router";
 import { toast } from "vue-sonner";
 import { Button } from "@/components/ui/button";
@@ -48,11 +57,11 @@ const chapter = await selectFirst(
 );
 const chapterName = ref(chapter.name);
 const name = ref(chapter.name);
-const nameError = ref<string>();
+const { error: nameError, setError: setNameError } = useFieldError(name, useTemplateRef("nameInput"));
 
 async function onSubmit() {
   const trimmedName = name.value.trim();
-  nameError.value = trimmedName ? undefined : "Name is required";
+  setNameError(trimmedName ? undefined : "Name is required");
   if (nameError.value) return;
 
   try {
@@ -65,7 +74,7 @@ async function onSubmit() {
         .where("id", "!=", chapterId)
         .compile()
     );
-    nameError.value = existingChapter ? "A chapter with this name already exists in this study" : undefined;
+    setNameError(existingChapter ? "A chapter with this name already exists in this study" : undefined);
     if (nameError.value) return;
 
     const result = await execute(

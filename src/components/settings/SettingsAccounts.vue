@@ -18,24 +18,34 @@
       <Button variant="outline" @click="chessdotcom.username = ''">Disconnect</Button>
     </SettingsRow>
     <form v-else @submit.prevent="connectChessdotcom">
-      <Field :data-invalid="chessdotcomUsernameErrors.length > 0 || undefined">
+      <Field :data-invalid="!!chessdotcomUsernameError">
         <FieldLabel for="chessdotcom-username">Chess.com username</FieldLabel>
         <div class="flex items-start gap-2">
           <Input
+            ref="chessdotcomUsernameInput"
             id="chessdotcom-username"
             name="chessdotcom-username"
             class="grow"
             spellcheck="false"
-            :aria-invalid="chessdotcomUsernameErrors.length > 0 || undefined"
-            v-model.trim="chessdotcomUsernameInput"
+            :aria-invalid="!!chessdotcomUsernameError"
+            :aria-describedby="
+              chessdotcomUsernameError
+                ? 'chessdotcom-username-error chessdotcom-username-description'
+                : 'chessdotcom-username-description'
+            "
+            v-model.trim="chessdotcomUsername"
           />
           <Button type="submit" :disabled="isValidatingChessdotcomUsername">
             <Spinner v-if="isValidatingChessdotcomUsername" data-icon="inline-start" />
             Connect
           </Button>
         </div>
-        <FieldError :errors="chessdotcomUsernameErrors" />
-        <FieldDescription>No sign-in needed. Your public games are loaded by username.</FieldDescription>
+        <FieldError v-if="chessdotcomUsernameError" id="chessdotcom-username-error">{{
+          chessdotcomUsernameError
+        }}</FieldError>
+        <FieldDescription id="chessdotcom-username-description"
+          >No sign-in needed. Your public games are loaded by username.</FieldDescription
+        >
       </Field>
     </form>
   </div>
@@ -44,9 +54,10 @@
 <script setup lang="ts">
 import ConnectionStatus from "@components/settings/ConnectionStatus.vue";
 import SettingsRow from "@components/settings/SettingsRow.vue";
+import { useFieldError } from "@composables/useFieldError";
 import { useChessDotCom } from "@stores/useChessDotCom";
 import { useLichess } from "@stores/useLichess";
-import { ref } from "vue";
+import { ref, useTemplateRef } from "vue";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
@@ -78,24 +89,27 @@ const chessdotcomUsernameSchema = z
   .string()
   .min(1, "Enter your Chess.com username.")
   .regex(/^[A-Za-z0-9_-]+$/, "Usernames can only contain letters, numbers, underscores and hyphens.");
-const chessdotcomUsernameInput = ref(chessdotcom.username);
-const chessdotcomUsernameErrors = ref<string[]>([]);
+const chessdotcomUsername = ref(chessdotcom.username);
+const { error: chessdotcomUsernameError, setError: setChessdotcomUsernameError } = useFieldError(
+  chessdotcomUsername,
+  useTemplateRef("chessdotcomUsernameInput")
+);
 const isValidatingChessdotcomUsername = ref(false);
 
 async function connectChessdotcom() {
-  const result = chessdotcomUsernameSchema.safeParse(chessdotcomUsernameInput.value);
+  const result = chessdotcomUsernameSchema.safeParse(chessdotcomUsername.value);
   if (!result.success) {
     // An empty value fails both rules, and only the first message is useful
-    chessdotcomUsernameErrors.value = result.error.issues.slice(0, 1).map((issue) => issue.message);
+    setChessdotcomUsernameError(result.error.issues[0].message);
     return;
   }
 
   isValidatingChessdotcomUsername.value = true;
   try {
     const isValid = await chessdotcom.validateAndSetUsername(result.data);
-    chessdotcomUsernameErrors.value = isValid ? [] : ["No Chess.com player has this username."];
+    setChessdotcomUsernameError(isValid ? undefined : "No Chess.com player has this username.");
   } catch {
-    chessdotcomUsernameErrors.value = ["Could not reach Chess.com. Try again."];
+    setChessdotcomUsernameError("Could not reach Chess.com. Try again.");
   } finally {
     isValidatingChessdotcomUsername.value = false;
   }

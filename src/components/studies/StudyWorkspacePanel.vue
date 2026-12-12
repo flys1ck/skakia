@@ -4,8 +4,10 @@
       <p class="text-muted-foreground text-xs font-medium">Importing lines…</p>
       <StudyImportProgress />
     </div>
-    <Field class="gap-1.5 border-b p-2">
-      <FieldLabel :for="chapterTriggerId" class="text-muted-foreground text-xs">Chapter</FieldLabel>
+    <Field class="border-b p-2">
+      <FieldLabel :id="chapterLabelId" :for="chapterTriggerId" class="text-muted-foreground text-xs"
+        >Chapter</FieldLabel
+      >
       <Skeleton v-if="!chapters" class="h-8 rounded-lg" />
       <p v-else-if="!chapters.length" class="text-muted-foreground text-xs italic">No chapters yet</p>
       <Combobox
@@ -17,12 +19,14 @@
         <!-- The edit link sits inside the anchor so the chapter list opens as wide as the whole row -->
         <ComboboxAnchor class="flex items-center gap-1">
           <ComboboxTrigger as-child>
+            <!-- Reka names the trigger "Show popup", which would win over the field label -->
             <Button
               :id="chapterTriggerId"
+              :aria-labelledby="`${chapterLabelId} ${chapterValueId}`"
               variant="outline"
               class="min-w-0 shrink grow justify-between px-2.5 font-normal"
             >
-              <span class="truncate" :class="{ 'text-muted-foreground': !selectedChapter }">
+              <span :id="chapterValueId" class="truncate" :class="{ 'text-muted-foreground': !selectedChapter }">
                 {{ selectedChapter?.name ?? "Select a chapter" }}
               </span>
               <ChevronsUpDown class="opacity-50" />
@@ -40,7 +44,7 @@
           </Tooltip>
         </ComboboxAnchor>
         <ComboboxList align="start" class="ring-foreground/20 shadow-xl">
-          <ComboboxInput :display-value="() => ''" placeholder="Search chapters" />
+          <ComboboxInput :display-value="() => ''" placeholder="Search chapters" aria-label="Search chapters" />
           <ComboboxEmpty>No chapters found</ComboboxEmpty>
           <ComboboxViewport>
             <ComboboxItem v-for="chapter in chapters" :key="chapter.id" :value="chapter.id" class="pr-1.5">
@@ -130,6 +134,8 @@ const props = defineProps<{
 
 const router = useRouter();
 const chapterTriggerId = useId();
+const chapterLabelId = useId();
+const chapterValueId = useId();
 const isChapterListOpen = ref(false);
 const chapters = shallowRef<{ id: number; name: string; line_count: number }[]>();
 const lines = shallowRef<{ id: number; name: string }[]>();
