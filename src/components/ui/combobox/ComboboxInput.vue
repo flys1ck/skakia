@@ -5,7 +5,6 @@ import { cn } from "cn";
 import type { ComboboxInputEmits, ComboboxInputProps } from "reka-ui";
 import { ComboboxInput, useForwardPropsEmits } from "reka-ui";
 import type { HTMLAttributes } from "vue";
-import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
 
 defineOptions({
   inheritAttrs: false,
@@ -25,14 +24,17 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits);
 </script>
 
 <template>
-  <InputGroup class="w-auto">
-    <InputGroupAddon>
-      <SearchIcon class="size-4 shrink-0 opacity-50" />
-    </InputGroupAddon>
+  <div data-slot="combobox-input-wrapper" class="flex h-9 items-center gap-2 border-b px-2.5">
+    <SearchIcon class="size-4 shrink-0 opacity-50" />
     <ComboboxInput
       data-slot="combobox-input"
-      :class="cn('flex-1 outline-hidden disabled:cursor-not-allowed disabled:opacity-50', props.class)"
+      :class="
+        cn(
+          'placeholder:text-muted-foreground flex h-9 w-full bg-transparent text-sm outline-hidden disabled:cursor-not-allowed disabled:opacity-50',
+          props.class
+        )
+      "
       v-bind="{ ...$attrs, ...forwarded }"
     />
-  </InputGroup>
+  </div>
 </template>

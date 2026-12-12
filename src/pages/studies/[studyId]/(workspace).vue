@@ -26,7 +26,7 @@
       />
       <TopbarAction :icon="Pencil" label="Edit study" variant="outline" :to="`/studies/${studyId}/edit`" />
     </TopbarActions>
-    <!-- v-show keeps expanded chapters and their loaded lines while the panel is hidden -->
+    <!-- v-show keeps the loaded chapters and lines while the panel is hidden -->
     <StudyWorkspacePanel
       v-show="isPanelOpen"
       id="study-workspace-panel"
