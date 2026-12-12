@@ -28,7 +28,7 @@ const PLATFORMS: { id: Platform; name: string }[] = [
       Download for {name}
     </a>
   ))}
-  <p data-for="mobile" class="text-base font-medium text-mauve-950">
+  <p data-for="mobile" class="text-base font-medium text-balance text-mauve-950">
     Available for macOS, Windows and Linux
   </p>
 
@@ -41,17 +41,21 @@ const PLATFORMS: { id: Platform; name: string }[] = [
     </span>
     <span aria-hidden="true">·</span>
     {release.installers.length > 0 ? (
-      <details class="group">
-        <summary class="link inline-flex cursor-pointer list-none items-center gap-1 [&::-webkit-details-marker]:hidden">
+      <details id="all-downloads" class="group">
+        <summary class="link inline-flex cursor-pointer list-none items-center gap-1 pointer-coarse:-my-3 pointer-coarse:py-3 [&::-webkit-details-marker]:hidden">
           All downloads
           <ChevronDown class="size-4 group-open:rotate-180 motion-safe:transition-transform" aria-hidden="true" />
         </summary>
-        <ul class="absolute top-full left-1/2 z-10 mt-3 w-[min(320px,calc(100vw-32px))] -translate-x-1/2 rounded-xl border border-mauve-200 bg-white p-2 text-left shadow-lg shadow-mauve-950/5">
+        {/* Safari drops list semantics when list-style is none. */}
+        <ul
+          role="list"
+          class="absolute top-full left-1/2 z-10 mt-3 w-[min(320px,calc(100vw-32px))] -translate-x-1/2 rounded-xl border border-mauve-200 bg-white p-2 text-left shadow-lg shadow-mauve-950/5"
+        >
           {release.installers.map(({ platform, label, url }) => (
             <li>
               <a
                 href={url}
-                class="flex items-center gap-3 rounded-lg px-3 py-2 underline decoration-mauve-300 decoration-dotted decoration-1 underline-offset-4 hover:bg-mauve-100 hover:text-mauve-950"
+                class="flex items-center gap-3 rounded-lg px-3 py-2 underline decoration-mauve-500 decoration-dotted decoration-1 underline-offset-4 hover:bg-mauve-100 hover:text-mauve-950 pointer-coarse:py-3"
               >
                 <PlatformIcon platform={platform} class="size-4 shrink-0" />
                 {label}
@@ -68,8 +72,10 @@ const PLATFORMS: { id: Platform; name: string }[] = [
     )}
     {release.version && (
       <>
-        <span aria-hidden="true">·</span>
-        <span class="text-mauve-500">{release.version}</span>
+        <span class="max-[374px]:hidden" aria-hidden="true">
+          ·
+        </span>
+        <span class="text-mauve-500 max-[374px]:hidden">{release.version}</span>
       </>
     )}
   </div>
@@ -86,6 +92,25 @@ const PLATFORMS: { id: Platform; name: string }[] = [
     else if (/Linux|X11/i.test(platform)) os = "linux";
     document.getElementById("download").dataset.os = os;
   })();
+</script>
+
+<script>
+  const menu = document.querySelector<HTMLDetailsElement>("#all-downloads");
+
+  if (menu) {
+    const closeIfOutside = (target: EventTarget | null) => {
+      if (target instanceof Node && !menu.contains(target)) menu.open = false;
+    };
+
+    document.addEventListener("click", (event) => closeIfOutside(event.target));
+    // On small screens the open menu would cover the footer link that gets focus next.
+    menu.addEventListener("focusout", (event) => closeIfOutside(event.relatedTarget));
+    menu.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !menu.open) return;
+      menu.open = false;
+      menu.querySelector("summary")?.focus();
+    });
+  }
 </script>
 
 <style>

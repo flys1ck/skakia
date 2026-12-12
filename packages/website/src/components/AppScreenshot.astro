@@ -1,31 +1,47 @@
 ---
+import { getImage, Image } from "astro:assets";
+import mobileScreenshot from "../assets/screenshot-mobile.webp";
+
 // Falls back to an empty window frame when src/assets/screenshot.* is missing.
 const screenshots = import.meta.glob<{ default: ImageMetadata }>("../assets/screenshot.{png,jpg,jpeg,webp,avif}", {
   eager: true,
 });
 const screenshot = Object.values(screenshots)[0]?.default;
+
+// Astro's default quality blurs the small text in the app.
+const QUALITY = 90;
+const mobileImage = await getImage({ src: mobileScreenshot, widths: [400, 800, 1200], quality: QUALITY });
 ---
 
 <div class="mx-auto w-[min(1100px,calc(100%-32px))]" aria-hidden={screenshot ? undefined : "true"}>
-  <div class="overflow-hidden rounded-[14px] border border-mauve-200 bg-white">
-    {screenshot ? (
-      <img
-        src={screenshot.src}
-        width={screenshot.width}
-        height={screenshot.height}
+  {screenshot ? (
+    <picture>
+      {/* A smaller app window, so the board and text stay readable on phones. */}
+      <source
+        media="(width < 40rem)"
+        srcset={mobileImage.srcSet.attribute}
+        sizes="calc(100vw - 32px)"
+        width={mobileScreenshot.width}
+        height={mobileScreenshot.height}
+      />
+      <Image
+        src={screenshot}
+        widths={[1100, 1650, 2200]}
+        sizes="(width >= 1132px) 1100px, calc(100vw - 32px)"
+        quality={QUALITY}
         alt="A Sicilian Najdorf line in a Skakia study, analysed with Stockfish"
         class="block h-auto w-full"
-        decoding="async"
+        loading="eager"
       />
-    ) : (
-      <>
-        <div class="flex h-10 items-center gap-2 border-b border-mauve-200 px-4">
-          <span class="size-3 rounded-full bg-mauve-200" />
-          <span class="size-3 rounded-full bg-mauve-200" />
-          <span class="size-3 rounded-full bg-mauve-200" />
-        </div>
-        <div class="aspect-[16/10]" />
-      </>
-    )}
-  </div>
+    </picture>
+  ) : (
+    <div class="overflow-hidden rounded-[14px] border border-mauve-200 bg-white">
+      <div class="flex h-10 items-center gap-2 border-b border-mauve-200 px-4">
+        <span class="size-3 rounded-full bg-mauve-200" />
+        <span class="size-3 rounded-full bg-mauve-200" />
+        <span class="size-3 rounded-full bg-mauve-200" />
+      </div>
+      <div class="aspect-[16/10]" />
+    </div>
+  )}
 </div>
