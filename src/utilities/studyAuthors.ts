@@ -23,6 +23,21 @@ export function formatAuthor(author: StudyAuthor) {
   return author.title ? `${author.title} ${author.name}` : author.name;
 }
 
+// Keeps lowercase particles with the surname, as in "van Foreest"
+const SURNAME = /\s((?:\p{Ll}\S*\s+)*\S+)$/u;
+
+/**
+ * Shortens authors to fit one line: a single author keeps the full name, two keep their surnames, and from three on
+ * only the first is listed and the rest counted.
+ */
+export function abbreviateAuthors(authors: StudyAuthor[]): { listed: StudyAuthor[]; hiddenCount: number } {
+  if (authors.length < 2) return { listed: authors, hiddenCount: 0 };
+  const listed = authors
+    .slice(0, authors.length === 2 ? 2 : 1)
+    .map((author) => ({ name: author.name.match(SURNAME)?.[1] ?? author.name, title: author.title }));
+  return { listed, hiddenCount: authors.length - listed.length };
+}
+
 export function parseAuthor(text: string): StudyAuthor {
   const name = text.trim();
   const titled = name.match(TITLED_NAME);
