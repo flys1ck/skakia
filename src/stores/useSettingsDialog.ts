@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
 
-export type SettingsSection = "integrations" | "sound" | "study-storage" | "credits";
+export type SettingsSection = "integrations" | "board" | "sound" | "study-storage" | "credits";
 
 export const useSettingsDialog = defineStore("settingsDialog", () => {
   const isOpen = ref(false);

@@ -1,0 +1,222 @@
+/* No custom properties for these images: WebKit reloads an image set through var() on every restyle, so it flickers. */
+[data-pieces="maestro"] .pawn.white {
+  background-image: url("../pieces/maestro/pw.svg");
+}
+[data-pieces="maestro"] .bishop.white {
+  background-image: url("../pieces/maestro/bw.svg");
+}
+[data-pieces="maestro"] .knight.white {
+  background-image: url("../pieces/maestro/nw.svg");
+}
+[data-pieces="maestro"] .rook.white {
+  background-image: url("../pieces/maestro/rw.svg");
+}
+[data-pieces="maestro"] .queen.white {
+  background-image: url("../pieces/maestro/qw.svg");
+}
+[data-pieces="maestro"] .king.white {
+  background-image: url("../pieces/maestro/kw.svg");
+}
+[data-pieces="maestro"] .pawn.black {
+  background-image: url("../pieces/maestro/pb.svg");
+}
+[data-pieces="maestro"] .bishop.black {
+  background-image: url("../pieces/maestro/bb.svg");
+}
+[data-pieces="maestro"] .knight.black {
+  background-image: url("../pieces/maestro/nb.svg");
+}
+[data-pieces="maestro"] .rook.black {
+  background-image: url("../pieces/maestro/rb.svg");
+}
+[data-pieces="maestro"] .queen.black {
+  background-image: url("../pieces/maestro/qb.svg");
+}
+[data-pieces="maestro"] .king.black {
+  background-image: url("../pieces/maestro/kb.svg");
+}
+
+[data-pieces="cburnett"] .pawn.white {
+  background-image: url("../pieces/cburnett/pw.svg");
+}
+[data-pieces="cburnett"] .bishop.white {
+  background-image: url("../pieces/cburnett/bw.svg");
+}
+[data-pieces="cburnett"] .knight.white {
+  background-image: url("../pieces/cburnett/nw.svg");
+}
+[data-pieces="cburnett"] .rook.white {
+  background-image: url("../pieces/cburnett/rw.svg");
+}
+[data-pieces="cburnett"] .queen.white {
+  background-image: url("../pieces/cburnett/qw.svg");
+}
+[data-pieces="cburnett"] .king.white {
+  background-image: url("../pieces/cburnett/kw.svg");
+}
+[data-pieces="cburnett"] .pawn.black {
+  background-image: url("../pieces/cburnett/pb.svg");
+}
+[data-pieces="cburnett"] .bishop.black {
+  background-image: url("../pieces/cburnett/bb.svg");
+}
+[data-pieces="cburnett"] .knight.black {
+  background-image: url("../pieces/cburnett/nb.svg");
+}
+[data-pieces="cburnett"] .rook.black {
+  background-image: url("../pieces/cburnett/rb.svg");
+}
+[data-pieces="cburnett"] .queen.black {
+  background-image: url("../pieces/cburnett/qb.svg");
+}
+[data-pieces="cburnett"] .king.black {
+  background-image: url("../pieces/cburnett/kb.svg");
+}
+
+[data-pieces="merida"] .pawn.white {
+  background-image: url("../pieces/merida/pw.svg");
+}
+[data-pieces="merida"] .bishop.white {
+  background-image: url("../pieces/merida/bw.svg");
+}
+[data-pieces="merida"] .knight.white {
+  background-image: url("../pieces/merida/nw.svg");
+}
+[data-pieces="merida"] .rook.white {
+  background-image: url("../pieces/merida/rw.svg");
+}
+[data-pieces="merida"] .queen.white {
+  background-image: url("../pieces/merida/qw.svg");
+}
+[data-pieces="merida"] .king.white {
+  background-image: url("../pieces/merida/kw.svg");
+}
+[data-pieces="merida"] .pawn.black {
+  background-image: url("../pieces/merida/pb.svg");
+}
+[data-pieces="merida"] .bishop.black {
+  background-image: url("../pieces/merida/bb.svg");
+}
+[data-pieces="merida"] .knight.black {
+  background-image: url("../pieces/merida/nb.svg");
+}
+[data-pieces="merida"] .rook.black {
+  background-image: url("../pieces/merida/rb.svg");
+}
+[data-pieces="merida"] .queen.black {
+  background-image: url("../pieces/merida/qb.svg");
+}
+[data-pieces="merida"] .king.black {
+  background-image: url("../pieces/merida/kb.svg");
+}
+
+[data-pieces="kosal"] .pawn.white {
+  background-image: url("../pieces/kosal/pw.svg");
+}
+[data-pieces="kosal"] .bishop.white {
+  background-image: url("../pieces/kosal/bw.svg");
+}
+[data-pieces="kosal"] .knight.white {
+  background-image: url("../pieces/kosal/nw.svg");
+}
+[data-pieces="kosal"] .rook.white {
+  background-image: url("../pieces/kosal/rw.svg");
+}
+[data-pieces="kosal"] .queen.white {
+  background-image: url("../pieces/kosal/qw.svg");
+}
+[data-pieces="kosal"] .king.white {
+  background-image: url("../pieces/kosal/kw.svg");
+}
+[data-pieces="kosal"] .pawn.black {
+  background-image: url("../pieces/kosal/pb.svg");
+}
+[data-pieces="kosal"] .bishop.black {
+  background-image: url("../pieces/kosal/bb.svg");
+}
+[data-pieces="kosal"] .knight.black {
+  background-image: url("../pieces/kosal/nb.svg");
+}
+[data-pieces="kosal"] .rook.black {
+  background-image: url("../pieces/kosal/rb.svg");
+}
+[data-pieces="kosal"] .queen.black {
+  background-image: url("../pieces/kosal/qb.svg");
+}
+[data-pieces="kosal"] .king.black {
+  background-image: url("../pieces/kosal/kb.svg");
+}
+
+[data-pieces="chessnut"] .pawn.white {
+  background-image: url("../pieces/chessnut/pw.svg");
+}
+[data-pieces="chessnut"] .bishop.white {
+  background-image: url("../pieces/chessnut/bw.svg");
+}
+[data-pieces="chessnut"] .knight.white {
+  background-image: url("../pieces/chessnut/nw.svg");
+}
+[data-pieces="chessnut"] .rook.white {
+  background-image: url("../pieces/chessnut/rw.svg");
+}
+[data-pieces="chessnut"] .queen.white {
+  background-image: url("../pieces/chessnut/qw.svg");
+}
+[data-pieces="chessnut"] .king.white {
+  background-image: url("../pieces/chessnut/kw.svg");
+}
+[data-pieces="chessnut"] .pawn.black {
+  background-image: url("../pieces/chessnut/pb.svg");
+}
+[data-pieces="chessnut"] .bishop.black {
+  background-image: url("../pieces/chessnut/bb.svg");
+}
+[data-pieces="chessnut"] .knight.black {
+  background-image: url("../pieces/chessnut/nb.svg");
+}
+[data-pieces="chessnut"] .rook.black {
+  background-image: url("../pieces/chessnut/rb.svg");
+}
+[data-pieces="chessnut"] .queen.black {
+  background-image: url("../pieces/chessnut/qb.svg");
+}
+[data-pieces="chessnut"] .king.black {
+  background-image: url("../pieces/chessnut/kb.svg");
+}
+
+[data-pieces="fantasy"] .pawn.white {
+  background-image: url("../pieces/fantasy/pw.svg");
+}
+[data-pieces="fantasy"] .bishop.white {
+  background-image: url("../pieces/fantasy/bw.svg");
+}
+[data-pieces="fantasy"] .knight.white {
+  background-image: url("../pieces/fantasy/nw.svg");
+}
+[data-pieces="fantasy"] .rook.white {
+  background-image: url("../pieces/fantasy/rw.svg");
+}
+[data-pieces="fantasy"] .queen.white {
+  background-image: url("../pieces/fantasy/qw.svg");
+}
+[data-pieces="fantasy"] .king.white {
+  background-image: url("../pieces/fantasy/kw.svg");
+}
+[data-pieces="fantasy"] .pawn.black {
+  background-image: url("../pieces/fantasy/pb.svg");
+}
+[data-pieces="fantasy"] .bishop.black {
+  background-image: url("../pieces/fantasy/bb.svg");
+}
+[data-pieces="fantasy"] .knight.black {
+  background-image: url("../pieces/fantasy/nb.svg");
+}
+[data-pieces="fantasy"] .rook.black {
+  background-image: url("../pieces/fantasy/rb.svg");
+}
+[data-pieces="fantasy"] .queen.black {
+  background-image: url("../pieces/fantasy/qb.svg");
+}
+[data-pieces="fantasy"] .king.black {
+  background-image: url("../pieces/fantasy/kb.svg");
+}

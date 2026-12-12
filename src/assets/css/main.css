@@ -120,13 +120,7 @@
   --sidebar-accent-foreground: oklch(0.145 0.008 326);
   --sidebar-border: oklch(0.915 0.008 50);
   --sidebar-ring: oklch(0.708 0.02 50);
-  --board-light: oklch(0.965 0.014 60);
-  --board-dark: oklch(0.86 0.04 45);
-  --board-coord: oklch(0.55 0.06 45);
   --board-radius: var(--radius);
-  --board-last-move: oklch(0.82 0.08 185 / 45%);
-  --board-selected: oklch(0.72 0.09 190 / 50%);
-  --board-hover: oklch(0.82 0.08 185 / 30%);
   --board-hint: oklch(0.145 0.008 326 / 28%);
   --board-premove: oklch(0.45 0.12 300 / 40%);
   --board-check: oklch(0.62 0.22 30 / 90%);
@@ -164,7 +158,4 @@
   --sidebar-accent-foreground: oklch(0.985 0.003 325.6);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0.015 326);
-  --board-light: oklch(0.8 0.024 60);
-  --board-dark: oklch(0.6 0.05 45);
-  --board-coord: oklch(0.32 0.03 45);
 }
