@@ -5,13 +5,15 @@
         <Field :data-invalid="!!nameError">
           <FieldLabel for="study-name">Name</FieldLabel>
           <Input
+            ref="nameInput"
             id="study-name"
             name="name"
             spellcheck="false"
             :aria-invalid="!!nameError"
+            :aria-describedby="nameError ? 'study-name-error' : undefined"
             v-model="studyFormData.name"
           />
-          <FieldError v-if="nameError">{{ nameError }}</FieldError>
+          <FieldError v-if="nameError" id="study-name-error">{{ nameError }}</FieldError>
         </Field>
         <StudyAuthorsField v-model="studyFormData.authors" />
       </FieldGroup>
@@ -34,6 +36,7 @@
 import BaseContainer from "@components/base/BaseContainer.vue";
 import StudyAuthorsField from "@components/studies/StudyAuthorsField.vue";
 import StudyImportFields from "@components/studies/StudyImportFields.vue";
+import { useFieldError } from "@composables/useFieldError";
 import { useStudyImportPlan } from "@composables/useStudyImportPlan";
 import { navigationItems } from "@data/navigationItems";
 import { db, selectFirst } from "@services/database";
@@ -42,7 +45,7 @@ import { importStudy } from "@services/studyImport";
 import { useBreadcrumbs } from "@stores/useBreadcrumbs";
 import { useStudyImport } from "@stores/useStudyImport";
 import { StudyAuthor, cleanAuthors, parseAnnotator, toKnownAuthor } from "@utilities/studyAuthors";
-import { reactive, ref, watch } from "vue";
+import { reactive, useTemplateRef, watch } from "vue";
 import { useRouter } from "vue-router";
 import { toast } from "vue-sonner";
 import { Button } from "@/components/ui/button";
@@ -72,7 +75,10 @@ const studyFormData = reactive<EditableStudy>({
   name: "",
   authors: [],
 });
-const nameError = ref<string>();
+const { error: nameError, setError: setNameError } = useFieldError(
+  () => studyFormData.name,
+  useTemplateRef("nameInput")
+);
 const studyImport = useStudyImport();
 const { files, games, settings, headers, plan, lineCount } = useStudyImportPlan();
 
@@ -96,13 +102,13 @@ watch(games, (games) => {
 
 async function onSubmit() {
   const name = studyFormData.name.trim();
-  nameError.value = name ? undefined : "Name is required";
+  setNameError(name ? undefined : "Name is required");
   if (nameError.value) return;
   const authors = cleanAuthors(studyFormData.authors);
 
   try {
     const existingStudy = await selectFirst(db.selectFrom("studies").select("id").where("name", "=", name).compile());
-    nameError.value = existingStudy ? "A study with this name already exists" : undefined;
+    setNameError(existingStudy ? "A study with this name already exists" : undefined);
     if (nameError.value) return;
 
     const target = { type: "newStudy", name, authors } as const;

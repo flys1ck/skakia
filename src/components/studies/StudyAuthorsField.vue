@@ -8,7 +8,7 @@
           :convert-value="toAuthor"
           :display-value="(author) => formatAuthor(author as StudyAuthor)"
           add-on-blur
-          class="bg-card border-input focus-within:border-ring focus-within:ring-ring/50 min-h-8 gap-1 rounded-lg px-1 py-1 shadow-none focus-within:ring-3"
+          class="bg-card border-input focus-within:border-ring focus-within:ring-ring/50 min-h-8 gap-1 rounded-lg px-1 py-[3px] shadow-none focus-within:ring-3"
           @update:model-value="setAuthors($event as StudyAuthor[])"
           @add-tag="searchTerm = ''"
         >
@@ -35,7 +35,12 @@
               </select>
             </label>
             <TagsInputItemText class="pr-1 pl-0">{{ author.name }}</TagsInputItemText>
-            <TagsInputItemDelete class="text-muted-foreground hover:text-foreground [&_svg]:size-3.5" />
+            <!-- Reka labels the button with only the author's name, and aria-labelledby would win over aria-label -->
+            <TagsInputItemDelete
+              :aria-label="`Remove ${author.name}`"
+              :aria-labelledby="undefined"
+              class="text-muted-foreground hover:text-foreground [&_svg]:size-3.5"
+            />
           </TagsInputItem>
           <ComboboxInput v-model="searchTerm" as-child>
             <TagsInputInput

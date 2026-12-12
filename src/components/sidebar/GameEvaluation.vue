@@ -82,7 +82,7 @@
     <!-- The board's move shortcuts listen on window, so slider arrow keys would also change the move -->
     <PopoverContent side="left" align="start" class="w-64 p-4" @keydown.left.right.up.down.stop>
       <FieldGroup class="gap-4">
-        <BaseSliderField label="Multiple Lines" :min="1" :max="5" v-model="engineLines" />
+        <BaseSliderField label="Multiple lines" :min="1" :max="5" v-model="engineLines" />
         <BaseSliderField label="Depth" :min="1" :max="100" v-model="engineDepth" />
       </FieldGroup>
     </PopoverContent>

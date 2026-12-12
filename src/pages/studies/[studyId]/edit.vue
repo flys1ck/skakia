@@ -10,13 +10,15 @@
             <Field :data-invalid="!!nameError">
               <FieldLabel for="study-name">Name</FieldLabel>
               <Input
+                ref="nameInput"
                 id="study-name"
                 name="name"
                 spellcheck="false"
                 :aria-invalid="!!nameError"
+                :aria-describedby="nameError ? 'study-name-error' : undefined"
                 v-model="studyFormData.name"
               />
-              <FieldError v-if="nameError">{{ nameError }}</FieldError>
+              <FieldError v-if="nameError" id="study-name-error">{{ nameError }}</FieldError>
             </Field>
             <StudyAuthorsField v-model="studyFormData.authors" />
             <div>
@@ -46,12 +48,13 @@
 import BaseContainer from "@components/base/BaseContainer.vue";
 import BaseSettingsSection from "@components/base/BaseSettingsSection.vue";
 import StudyAuthorsField from "@components/studies/StudyAuthorsField.vue";
+import { useFieldError } from "@composables/useFieldError";
 import { navigationItems } from "@data/navigationItems";
 import { db, execute, selectFirst } from "@services/database";
 import { loadStudyAuthors, saveStudyAuthors } from "@services/studyAuthors";
 import { useBreadcrumbs } from "@stores/useBreadcrumbs";
 import { cleanAuthors } from "@utilities/studyAuthors";
-import { reactive, ref } from "vue";
+import { reactive, useTemplateRef } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { toast } from "vue-sonner";
 import { Button } from "@/components/ui/button";
@@ -70,11 +73,14 @@ const studyFormData = reactive<EditableStudy>({
   name: study.name,
   authors: authorsByStudy.get(studyId) ?? [],
 });
-const nameError = ref<string>();
+const { error: nameError, setError: setNameError } = useFieldError(
+  () => studyFormData.name,
+  useTemplateRef("nameInput")
+);
 
 async function onSubmit() {
   const name = studyFormData.name.trim();
-  nameError.value = name ? undefined : "Name is required";
+  setNameError(name ? undefined : "Name is required");
   if (nameError.value) return;
   const authors = cleanAuthors(studyFormData.authors);
 
@@ -82,7 +88,7 @@ async function onSubmit() {
     const existingStudy = await selectFirst(
       db.selectFrom("studies").select("id").where("name", "=", name).where("id", "!=", studyId).compile()
     );
-    nameError.value = existingStudy ? "A study with this name already exists" : undefined;
+    setNameError(existingStudy ? "A study with this name already exists" : undefined);
     if (nameError.value) return;
 
     await execute(db.updateTable("studies").set({ name }).where("id", "=", studyId).compile());
