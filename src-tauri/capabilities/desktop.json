@@ -34,6 +34,18 @@
         },
         {
           "url": "https://skakia.com/*"
+        },
+        {
+          "url": "https://chromewebstore.google.com/detail/skakia/*"
+        },
+        {
+          "url": "https://addons.mozilla.org/firefox/addon/*"
+        },
+        {
+          "url": "https://creativecommons.org/licenses/*"
+        },
+        {
+          "url": "https://github.com/philatype/kosal"
         }
       ]
     },
