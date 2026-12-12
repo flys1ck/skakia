@@ -1,20 +1,18 @@
 <template>
   <SettingsGroup heading="Artwork">
     <template #description>Made by others and used in Skakia.</template>
-    <SettingsRow label="Kosal pieces">
+    <SettingsRow v-for="set in PIECE_SETS" :key="set.value" :label="`${set.label} pieces`">
       <template #description>
-        Study covers. By Philatype, licensed under
+        By {{ set.author }}, licensed under
         <Button
           variant="link"
           class="text-muted-foreground hover:text-foreground h-auto p-0 font-normal underline"
-          @click="openUrl('https://creativecommons.org/licenses/by/4.0/')"
+          @click="openUrl(set.licenseUrl)"
         >
-          CC BY 4.0
+          {{ set.license }}
         </Button>
       </template>
-      <Button variant="outline" @click="openUrl('https://github.com/philatype/kosal')">
-        View<ExternalLink data-icon="inline-end" />
-      </Button>
+      <Button variant="outline" @click="openUrl(set.source)">View<ExternalLink data-icon="inline-end" /></Button>
     </SettingsRow>
   </SettingsGroup>
 </template>
@@ -22,6 +20,7 @@
 <script setup lang="ts">
 import SettingsGroup from "@components/settings/SettingsGroup.vue";
 import SettingsRow from "@components/settings/SettingsRow.vue";
+import { PIECE_SETS } from "@data/boardAppearance";
 import { ExternalLink } from "@lucide/vue";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Button } from "@/components/ui/button";

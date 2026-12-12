@@ -46,6 +46,24 @@
         },
         {
           "url": "https://github.com/philatype/kosal"
+        },
+        {
+          "url": "https://github.com/LexLuengas/chessnut-pieces"
+        },
+        {
+          "url": "https://github.com/maurimo/chess-art*"
+        },
+        {
+          "url": "https://github.com/lichess-org/lila/tree/master/public/piece/*"
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/User:Cburnett"
+        },
+        {
+          "url": "https://www.gnu.org/licenses/*"
+        },
+        {
+          "url": "https://www.apache.org/licenses/*"
         }
       ]
     },

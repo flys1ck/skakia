@@ -7,6 +7,8 @@ import { initDeepLinks } from "@utilities/deepLinks";
 import { createApp } from "vue";
 import App from "./App.vue";
 import "./assets/css/main.css";
+import "./assets/css/boardColors.css";
+import "./assets/css/pieceSets.css";
 
 // The window is transparent with a native blur behind it on macOS and Windows. Linux has no blur, so it keeps an opaque frame.
 const userAgent = navigator.userAgent;

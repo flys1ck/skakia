@@ -15,7 +15,7 @@
     >
       <DialogHeader class="border-b px-6 py-4">
         <DialogTitle>Settings</DialogTitle>
-        <DialogDescription class="sr-only">Integrations, sound, study storage and credits.</DialogDescription>
+        <DialogDescription class="sr-only">Integrations, board, sound, study storage and credits.</DialogDescription>
       </DialogHeader>
       <TabsRoot v-model="settingsDialog.section" orientation="vertical" class="flex min-h-0 flex-1">
         <TabsList aria-label="Settings sections" class="flex w-56 shrink-0 flex-col overflow-y-auto border-r py-4">
@@ -34,9 +34,12 @@
           v-for="section in SECTIONS"
           :key="section.value"
           :value="section.value"
-          class="min-w-0 flex-1 overflow-y-auto outline-none"
+          class="min-w-0 flex-1 outline-none"
         >
-          <Component :is="section.component" />
+          <!-- Overlay scrollbar: a regular one takes width from the panel, which cuts the section dividers short. -->
+          <ScrollArea type="auto" class="h-full">
+            <Component :is="section.component" />
+          </ScrollArea>
         </TabsContent>
       </TabsRoot>
     </DialogContent>
@@ -44,15 +47,17 @@
 </template>
 
 <script setup lang="ts">
+import SettingsBoard from "@components/settings/SettingsBoard.vue";
 import SettingsCredits from "@components/settings/SettingsCredits.vue";
 import SettingsIntegrations from "@components/settings/SettingsIntegrations.vue";
 import SettingsSound from "@components/settings/SettingsSound.vue";
 import SettingsStudyStorage from "@components/settings/SettingsStudyStorage.vue";
-import { Blocks, HardDrive, Heart, Volume2 } from "@lucide/vue";
+import { Blocks, Grid2x2, HardDrive, Heart, Volume2 } from "@lucide/vue";
 import { type SettingsSection, useSettingsDialog } from "@stores/useSettingsDialog";
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from "reka-ui";
 import type { Component } from "vue";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface SectionDefinition {
   value: SettingsSection;
@@ -67,6 +72,12 @@ const SECTIONS: SectionDefinition[] = [
     label: "Integrations",
     icon: Blocks,
     component: SettingsIntegrations,
+  },
+  {
+    value: "board",
+    label: "Board",
+    icon: Grid2x2,
+    component: SettingsBoard,
   },
   {
     value: "sound",
