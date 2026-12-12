@@ -125,3 +125,7 @@ Skakia is free software, licensed under the [GNU General Public License v3.0 or 
 The chess piece sets in [`src/assets/pieces`](src/assets/pieces) keep their own licenses, listed in each folder. The [Maestro](src/assets/pieces/maestro) set is an exception to the GPL: it is licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), which does not allow commercial use. Remove it before distributing Skakia commercially.
 
 Release builds bundle the [Stockfish](https://stockfishchess.org/) engine as a separate executable. Stockfish is licensed under the GPL v3; its source code is at [official-stockfish/Stockfish](https://github.com/official-stockfish/Stockfish).
+
+### Name and logo
+
+The GPL covers the code, not the Skakia name and logo. If you distribute a modified version, give it its own name and logo and state clearly that it is unofficial. See [TRADEMARK.md](TRADEMARK.md) for details.
