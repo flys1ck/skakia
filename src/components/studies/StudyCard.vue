@@ -21,17 +21,31 @@
               v-if="isImporting"
               class="**:data-[slot=progress]:bg-black/10 [&_p]:text-neutral-600"
             />
-            <dl
-              class="relative grid grid-cols-2 pt-2 before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-(--tint) before:[mask-image:linear-gradient(to_right,transparent,rgb(0_0_0/0.5)_30%,rgb(0_0_0/0.5)_70%,transparent)] after:absolute after:top-0 after:-bottom-2.5 after:left-1/2 after:w-px after:bg-(--tint) after:[mask-image:linear-gradient(rgb(0_0_0/0.5),transparent)]"
-              :style="{ '--tint': colors.tint, '--ink': colors.ink }"
-            >
-              <div v-for="stat in stats" :key="stat.label" class="flex flex-col-reverse items-center gap-1">
-                <dt class="text-[0.5625rem] leading-none font-medium tracking-wider text-(--ink) uppercase">
-                  {{ stat.label }}
-                </dt>
-                <dd class="text-base leading-none font-medium tabular-nums">{{ stat.value }}</dd>
-              </div>
-            </dl>
+            <div :style="{ '--tint': colors.tint, '--ink': colors.ink, '--strong-ink': colors.strongInk }">
+              <p
+                v-if="study.authors.length && !isImporting"
+                class="relative truncate py-2 text-center text-[0.6875rem] leading-none text-(--strong-ink) before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-(--tint) before:[mask-image:linear-gradient(to_right,transparent,rgb(0_0_0/0.5)_30%,rgb(0_0_0/0.5)_70%,transparent)]"
+              >
+                <span class="sr-only">By {{ study.authors.map(formatAuthor).join(", ") }}</span>
+                <span aria-hidden="true">
+                  <template v-for="(author, index) in authorLine.listed" :key="index">
+                    <template v-if="index"> &amp; </template>
+                    <span v-if="author.title" class="font-semibold">{{ author.title }}&nbsp;</span>{{ author.name }}
+                  </template>
+                  <template v-if="authorLine.hiddenCount">&nbsp;+{{ authorLine.hiddenCount }}</template>
+                </span>
+              </p>
+              <dl
+                class="relative grid grid-cols-2 pt-2 before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-(--tint) before:[mask-image:linear-gradient(to_right,transparent,rgb(0_0_0/0.5)_30%,rgb(0_0_0/0.5)_70%,transparent)] after:absolute after:top-0 after:-bottom-2.5 after:left-1/2 after:w-px after:bg-(--tint) after:[mask-image:linear-gradient(rgb(0_0_0/0.5),transparent)]"
+              >
+                <div v-for="stat in stats" :key="stat.label" class="flex flex-col-reverse items-center gap-1">
+                  <dt class="text-[0.5625rem] leading-none font-medium tracking-wider text-(--ink) uppercase">
+                    {{ stat.label }}
+                  </dt>
+                  <dd class="text-base leading-none font-medium tabular-nums">{{ stat.value }}</dd>
+                </div>
+              </dl>
+            </div>
             <p v-if="study.side" class="sr-only">{{ SIDE_LABELS[study.side] }}</p>
           </div>
           <RouterLink
@@ -78,6 +92,7 @@ import StudyCover from "@components/studies/StudyCover.vue";
 import StudyImportProgress from "@components/studies/StudyImportProgress.vue";
 import { Ellipsis, FileUp, Pencil, Trash2 } from "@lucide/vue";
 import { useStudyImport } from "@stores/useStudyImport";
+import { abbreviateAuthors, formatAuthor } from "@utilities/studyAuthors";
 import { coverColors, StudyCoverStyle } from "@utilities/studyCover";
 import { computed, useId, useTemplateRef } from "vue";
 import { Button } from "@/components/ui/button";
@@ -104,6 +119,7 @@ const detailsId = useId();
 const studyImport = useStudyImport();
 const isImporting = computed(() => studyImport.job?.studyId === props.study.id);
 const colors = computed(() => coverColors(props.coverStyle.hue));
+const authorLine = computed(() => abbreviateAuthors(props.study.authors));
 const stats = computed(() => [
   { label: props.study.chapterCount === 1 ? "Chapter" : "Chapters", value: props.study.chapterCount },
   { label: props.study.lineCount === 1 ? "Line" : "Lines", value: props.study.lineCount },
