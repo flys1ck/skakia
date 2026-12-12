@@ -22,7 +22,21 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # A release run is on the tag, which the github-pages environment rejects and
+  # which may be behind main, so start a separate run on main instead.
+  redeploy:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run website.yml --ref main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+
   build:
+    if: github.event_name != 'release'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
