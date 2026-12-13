@@ -1,5 +1,9 @@
 <template>
-  <Accordion type="multiple" :default-value="['study-moves', 'study-lines', 'master-moves']" class="overflow-y-auto">
+  <Accordion
+    type="multiple"
+    :default-value="['study-moves', 'study-lines', 'tablebase', 'master-moves']"
+    class="overflow-y-auto"
+  >
     <ExplorerSection
       value="study-moves"
       heading="Study moves"
@@ -62,6 +66,8 @@
         </ul>
       </div>
     </ExplorerSection>
+
+    <ExplorerTablebase v-if="countPieces(fen) <= TABLEBASE_PIECE_LIMIT" :game="game" />
 
     <ExplorerSection
       value="master-moves"
@@ -143,6 +149,7 @@
 import BaseTruncationTooltip from "@components/base/BaseTruncationTooltip.vue";
 import ExplorerMoveRow from "@components/sidebar/ExplorerMoveRow.vue";
 import ExplorerSection from "@components/sidebar/ExplorerSection.vue";
+import ExplorerTablebase from "@components/sidebar/ExplorerTablebase.vue";
 import GameResultTag from "@components/sidebar/GameResultTag.vue";
 import { useGame } from "@composables/useGame";
 import { explorerClient, mastersDatabase, type OpeningExplorerMasters } from "@flys1ck/lichess-client";
@@ -152,6 +159,7 @@ import { useStudyOrigin } from "@stores/useStudyOrigin";
 import { keepPreviousData, useQuery } from "@tanstack/vue-query";
 import { roundToFixed } from "@utilities/math";
 import { getPositionKey } from "@utilities/move";
+import { TABLEBASE_PIECE_LIMIT, countPieces } from "@utilities/tablebase";
 import type { Selectable } from "kysely";
 import { computed } from "vue";
 import { Accordion } from "@/components/ui/accordion";
