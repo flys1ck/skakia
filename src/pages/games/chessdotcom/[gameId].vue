@@ -3,6 +3,7 @@
   <GameMain
     v-else-if="parsedGame"
     :game="game"
+    :played-game="playedGame"
     :orientation="chessDotCom.username === parsedGame[0].headers.get('White') ? 'white' : 'black'"
   />
 </template>
@@ -14,8 +15,9 @@ import { navigationItems } from "@data/navigationItems";
 import { useBreadcrumbs } from "@stores/useBreadcrumbs";
 import { useChessDotCom } from "@stores/useChessDotCom";
 import { useStudyOrigin } from "@stores/useStudyOrigin";
+import { describePlayedGame } from "@utilities/studiedMoves";
 import { parsePgn, type PgnNodeData, type Game as PgnGame } from "chessops/pgn";
-import { shallowRef, watch } from "vue";
+import { computed, shallowRef, watch } from "vue";
 import { useRoute } from "vue-router";
 
 const route = useRoute("/games/chessdotcom/[gameId]");
@@ -23,6 +25,7 @@ const chessDotCom = useChessDotCom();
 const keptGame = useStudyOrigin().takeGame(route.fullPath);
 const game = keptGame ?? useGame();
 const parsedGame = shallowRef<PgnGame<PgnNodeData>[]>();
+const playedGame = computed(() => parsedGame.value && describePlayedGame(parsedGame.value[0], chessDotCom.username));
 const loadError = shallowRef("");
 const { setBreadcrumbs } = useBreadcrumbs();
 

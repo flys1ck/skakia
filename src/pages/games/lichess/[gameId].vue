@@ -3,6 +3,7 @@
   <GameMain
     v-else-if="parsedGame"
     :game="game"
+    :played-game="playedGame"
     :orientation="lichess.username === parsedGame[0].headers.get('White') ? 'white' : 'black'"
   />
 </template>
@@ -17,8 +18,9 @@ import { useLichess } from "@stores/useLichess";
 import { useStudyOrigin } from "@stores/useStudyOrigin";
 import { useQueryClient } from "@tanstack/vue-query";
 import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
+import { describePlayedGame } from "@utilities/studiedMoves";
 import { parsePgn, type PgnNodeData, type Game as PgnGame } from "chessops/pgn";
-import { shallowRef, watch } from "vue";
+import { computed, shallowRef, watch } from "vue";
 import { useRoute } from "vue-router";
 
 const route = useRoute("/games/lichess/[gameId]");
@@ -27,6 +29,7 @@ const keptGame = useStudyOrigin().takeGame(route.fullPath);
 const game = keptGame ?? useGame();
 const queryClient = useQueryClient();
 const parsedGame = shallowRef<PgnGame<PgnNodeData>[]>();
+const playedGame = computed(() => parsedGame.value && describePlayedGame(parsedGame.value[0], lichess.username));
 const loadError = shallowRef("");
 const { setBreadcrumbs } = useBreadcrumbs();
 
