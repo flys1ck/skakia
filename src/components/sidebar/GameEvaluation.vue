@@ -7,15 +7,12 @@
           class="w-14 shrink-0 text-center text-base font-semibold tabular-nums"
           :class="{ 'text-muted-foreground': !isEvaluationEnabled }"
         >
-          {{ isEvaluationEnabled ? (bestLine?.evaluatedScore ?? "…") : "–" }}
+          {{ bestLine?.evaluatedScore ?? (isEvaluating ? "…" : "–") }}
         </span>
         <div class="flex min-w-0 grow flex-col">
           <span class="text-muted-foreground truncate text-xs font-medium">{{ engineName }}</span>
           <span v-if="isEvaluationEnabled" class="flex gap-3 text-xs tabular-nums">
-            <span>
-              <span class="text-muted-foreground">Depth</span> {{ depth
-              }}<span class="text-muted-foreground">/{{ computedDepth }}</span>
-            </span>
+            <span><span class="text-muted-foreground">Depth</span> {{ depth }}</span>
             <span>{{ NODES_FORMAT.format(nodesPerSecond) }} <span class="text-muted-foreground">n/s</span></span>
           </span>
           <span v-else class="text-muted-foreground text-xs">Turn on to analyze this position</span>
@@ -32,10 +29,11 @@
       </div>
       <div class="flex h-1 flex-col" :class="isEvaluationEnabled ? 'bg-primary/15' : 'bg-transparent'">
         <span
-          v-show="isEvaluationEnabled"
-          class="bg-primary/60 h-full origin-left transition-transform duration-500 ease-out"
-          :class="{ 'animate-pulse': isEvaluating }"
-          :style="`transform: scaleX(${depth / computedDepth})`"
+          v-if="isEvaluating || lines.length"
+          :key="searchId"
+          class="bg-primary/60 h-full origin-left"
+          :class="{ 'search-progress': isEvaluating }"
+          :style="{ animationDuration: `${SEARCH_TIME_MS}ms` }"
         ></span>
       </div>
       <!-- One tooltip for all moves, anchored to the hovered line so it never covers the other lines -->
@@ -81,7 +79,6 @@
     <PopoverContent side="left" align="start" class="w-64 p-4" @keydown.left.right.up.down.stop>
       <FieldGroup class="gap-4">
         <BaseSliderField label="Multiple lines" :min="1" :max="5" v-model="engineLines" />
-        <BaseSliderField label="Depth" :min="1" :max="100" v-model="engineDepth" />
       </FieldGroup>
     </PopoverContent>
   </Popover>
@@ -91,13 +88,13 @@
 import BaseOverflowFade from "@components/base/BaseOverflowFade.vue";
 import BaseSliderField from "@components/base/BaseSliderField.vue";
 import GameBoardThumbnail from "@components/games/GameBoardThumbnail.vue";
-import { useEvaluation } from "@composables/useEvaluation";
+import { SEARCH_TIME_MS, useEvaluation } from "@composables/useEvaluation";
 import { Key } from "@lichess-org/chessground/types";
 import { Settings2 } from "@lucide/vue";
 import { useSettings } from "@stores/useSettings";
 import { type LineMove, getLineMoves } from "@utilities/moves";
 import { storeToRefs } from "pinia";
-import { Ref, computed, onUnmounted, ref, watch } from "vue";
+import { computed, ref, toRef, watch } from "vue";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -112,7 +109,11 @@ const SCORE_COLORS = {
 const NODES_FORMAT = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
 
 const props = defineProps<{
-  fen: Ref<string>;
+  fen: string;
+  /**
+   * Argument of the UCI `position` command that leads to `fen`
+   */
+  enginePosition: string;
   orientation: "white" | "black";
 }>();
 const emit = defineEmits<{
@@ -120,21 +121,24 @@ const emit = defineEmits<{
   playLine: [moves: LineMove[]];
 }>();
 
-const { engineDepth, engineLines } = storeToRefs(useSettings());
-const computedDepth = computed(() => engineDepth.value[0]);
+const { engineLines } = storeToRefs(useSettings());
 
 const {
   engineName,
   isEvaluationEnabled,
   isEvaluating,
+  searchId,
   currentDepth: depth,
   multiPvInfo,
   nodesPerSecond,
-  killProcess,
-} = await useEvaluation(props.fen, { depth: engineDepth, multipv: engineLines });
+} = useEvaluation({
+  fen: toRef(() => props.fen),
+  position: toRef(() => props.enginePosition),
+  lines: computed(() => engineLines.value[0]),
+});
 
 const lines = computed(() =>
-  multiPvInfo.value.map((info) => ({ ...info, moves: getLineMoves(info.principleVariation, props.fen.value) }))
+  multiPvInfo.value.map((info) => ({ ...info, moves: getLineMoves(info.principleVariation, props.fen) }))
 );
 const bestLine = computed(() => lines.value[0]);
 
@@ -169,6 +173,16 @@ function playLine(moves: LineMove[]) {
   hoveredMove.value = undefined;
   emit("playLine", moves);
 }
-
-onUnmounted(async () => await killProcess());
 </script>
+
+<style scoped>
+.search-progress {
+  animation: search-progress linear;
+}
+
+@keyframes search-progress {
+  from {
+    transform: scaleX(0);
+  }
+}
+</style>

@@ -12,18 +12,13 @@
     <!-- Game Tab -->
     <TabsContent value="Game" class="flex grow flex-col justify-between overflow-hidden text-base" :tabindex="-1">
       <!-- Engine evaluation -->
-      <!-- The evaluation takes room from the move list once it resolves, so scrolling any earlier would miss. -->
-      <Suspense @resolve="scrollToActiveMove">
-        <GameEvaluation
-          :fen="game.fen"
-          :orientation="game.orientation.value"
-          @update:bestmoves="setBestMoveArrows"
-          @play-line="game.playLine"
-        />
-        <template #fallback>
-          <GameEvaluationSkeleton />
-        </template>
-      </Suspense>
+      <GameEvaluation
+        :fen="game.fen.value"
+        :engine-position="enginePosition"
+        :orientation="game.orientation.value"
+        @update:bestmoves="setBestMoveArrows"
+        @play-line="game.playLine"
+      />
       <!-- Move history -->
       <template v-if="game.tree.root.value">
         <div ref="moveListRef" class="grow overflow-y-auto scroll-smooth">
@@ -143,7 +138,6 @@
 
 <script setup lang="ts">
 import GameEvaluation from "@components/sidebar/GameEvaluation.vue";
-import GameEvaluationSkeleton from "@components/sidebar/GameEvaluationSkeleton.vue";
 import GameExplorer from "@components/sidebar/GameExplorer.vue";
 import GameTreeItem from "@components/sidebar/GameTreeItem.vue";
 import { useGame } from "@composables/useGame";
@@ -161,7 +155,8 @@ import {
   ChevronsRight,
   RotateCcw,
 } from "@lucide/vue";
-import { ref, watch } from "vue";
+import { getEnginePosition } from "@utilities/engine";
+import { computed, onMounted, ref, watch } from "vue";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -176,6 +171,11 @@ const TABS = ["Game", "Explorer"];
 const selectedTab = ref("Game");
 const moveListRef = ref<HTMLElement>();
 
+const enginePosition = computed(() => {
+  const { activeNode } = props.game.tree;
+  return activeNode.value ? getEnginePosition(activeNode.value) : `fen ${props.game.fen.value}`;
+});
+
 function scrollToActiveMove() {
   const activeNodeId = props.game.tree.activeNode.value?.id;
   const activeMove = moveListRef.value?.querySelector(`[data-node-id="${activeNodeId}"]`);
@@ -185,6 +185,7 @@ function scrollToActiveMove() {
 }
 
 watch([() => props.game.tree.activeNode.value?.id, selectedTab], scrollToActiveMove, { flush: "post" });
+onMounted(scrollToActiveMove);
 
 function setBestMoveArrows(bestMoves: { score: string; from: Key; to: Key }[]) {
   const shapes: DrawShape[] = bestMoves.map((bestMove, i) => ({

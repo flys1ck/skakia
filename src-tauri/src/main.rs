@@ -12,6 +12,11 @@ use diesel_migrations::MigrationHarness;
 use study_import::DatabasePath;
 use tauri::Manager;
 
+#[tauri::command]
+fn logical_core_count() -> usize {
+    std::thread::available_parallelism().map_or(1, |cores| cores.get())
+}
+
 fn main() {
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
@@ -97,7 +102,10 @@ fn main() {
             app.manage(DatabasePath(database_path));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![study_import::import_study])
+        .invoke_handler(tauri::generate_handler![
+            logical_core_count,
+            study_import::import_study
+        ])
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_shell::init())
