@@ -5,19 +5,35 @@
     :value="value"
     class="not-first:-mt-px not-last:border-b-0 [&_[data-slot=accordion-content]]:animate-none!"
   >
-    <AccordionTrigger
-      class="bg-muted hover:bg-foreground/7 border-y-border! items-center gap-1.5 rounded-none px-3 py-2 text-xs transition-none hover:no-underline"
-    >
-      <span class="flex grow items-center justify-between gap-2">
-        <span>{{ heading }}</span>
-        <span v-if="count" class="text-muted-foreground font-normal tabular-nums">{{ count }}</span>
-      </span>
-      <template #icon>
-        <ChevronRight
-          class="text-muted-foreground order-first size-3.5 shrink-0 group-aria-expanded/accordion-trigger:rotate-90"
-        />
-      </template>
-    </AccordionTrigger>
+    <Popover>
+      <PopoverAnchor class="bg-muted hover:bg-foreground/7 relative flex items-center border-y text-xs">
+        <!-- A button can't be nested in the accordion's own, so the trigger only holds the label and stretches its click area over the header -->
+        <AccordionTrigger
+          class="focus-visible:after:ring-ring/50 static items-center gap-1.5 rounded-none border-0 py-2 pr-1 pl-3 text-xs transition-none after:absolute after:inset-0 hover:no-underline focus-visible:ring-0 focus-visible:after:ring-3 focus-visible:after:ring-inset"
+        >
+          {{ heading }}
+          <template #icon>
+            <ChevronRight
+              class="text-muted-foreground order-first size-3.5 shrink-0 group-aria-expanded/accordion-trigger:rotate-90"
+            />
+          </template>
+        </AccordionTrigger>
+        <PopoverTrigger v-if="$slots.help" as-child>
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            class="text-muted-foreground hover:bg-foreground/15 aria-expanded:bg-foreground/15 dark:hover:bg-foreground/15 hover:text-foreground aria-expanded:text-foreground relative"
+            :aria-label="`About ${heading}`"
+          >
+            <CircleQuestionMark />
+          </Button>
+        </PopoverTrigger>
+        <span v-if="count" class="text-muted-foreground ml-auto pr-3 tabular-nums">{{ count }}</span>
+      </PopoverAnchor>
+      <PopoverContent v-if="$slots.help" side="left" align="start" class="w-80 p-4">
+        <slot name="help" />
+      </PopoverContent>
+    </Popover>
     <AccordionContent class="py-0 [&_a]:no-underline">
       <slot />
     </AccordionContent>
@@ -25,8 +41,10 @@
 </template>
 
 <script setup lang="ts">
-import { ChevronRight } from "@lucide/vue";
+import { ChevronRight, CircleQuestionMark } from "@lucide/vue";
 import { AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 defineProps<{
   value: string;
