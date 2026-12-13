@@ -72,6 +72,7 @@
     <ExplorerSection
       value="master-moves"
       heading="Master moves"
+      :disabled="masters && !masterMoves.length"
       :count="masters ? pluralize(masterMoves.length, 'move') : undefined"
     >
       <div v-if="mastersPending" class="flex flex-col gap-2 px-4 py-1">
@@ -81,7 +82,7 @@
         <p class="text-muted-foreground text-sm">Couldn't load the masters database.</p>
         <Button variant="outline" size="xs" @click="refetchMasters()">Retry</Button>
       </div>
-      <ul v-else-if="masterMoves.length" class="divide-y">
+      <ul v-else class="divide-y">
         <li v-for="move in masterMoves" :key="move.uci">
           <ExplorerMoveRow :game="game" :orig="move.uci.substring(0, 2) as Key" :dest="move.uci.substring(2, 4) as Key">
             <span class="w-10 shrink-0 font-medium">{{ move.san }}</span>
@@ -110,14 +111,13 @@
           </ExplorerMoveRow>
         </li>
       </ul>
-      <p v-else class="text-muted-foreground px-4 py-1 text-sm">No master games reached this position.</p>
     </ExplorerSection>
 
     <ExplorerSection
-      v-if="masterGames.length"
       value="master-games"
       heading="Master games"
-      :count="pluralize(masterGameTotal, 'game', true)"
+      :disabled="!masterGames.length"
+      :count="masters ? pluralize(masterGameTotal, 'game', true) : undefined"
     >
       <ul class="divide-y">
         <li v-for="topGame in masterGames" :key="topGame.id">

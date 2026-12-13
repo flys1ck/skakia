@@ -1,8 +1,11 @@
 <template>
   <!-- No open animation: the hidden tab panel uses display: none, and showing it again replays the animation -->
   <!-- Each header draws both its edges, so it overlaps the line above instead of doubling it -->
+  <!-- The accordion keeps disabled items open, so a disabled section gets a value that is never open. The real one stays
+       in the accordion's state and reopens the section once it is enabled again. -->
   <AccordionItem
-    :value="value"
+    :value="disabled ? `${value}-disabled` : value"
+    :disabled="disabled"
     class="not-first:-mt-px not-last:border-b-0 [&_[data-slot=accordion-content]]:animate-none!"
   >
     <Popover>
@@ -50,5 +53,6 @@ defineProps<{
   value: string;
   heading: string;
   count?: string;
+  disabled?: boolean;
 }>();
 </script>
