@@ -1,24 +1,29 @@
-import { Command } from "@tauri-apps/plugin-shell";
+import { type Stockfish, startStockfish } from "@services/stockfish";
 import { parseFen } from "chessops/fen";
 import {
   BestMoveCommand,
   DepthInfoAttr,
-  IdCommand,
   InfoCommand,
   MultiPrincipalVariationInfoAttr,
   NpsInfoAttr,
   PrincipalVariationInfoAttr,
-  ReadyOkCommand,
   ScoreInfoAttr,
   SelectiveDepthInfoAttr,
   type UciMove,
-  tryParseOne,
+  type tryParseOne,
 } from "uci-parser-ts";
-import { computed, ref, watch, type Ref } from "vue";
+import { type Ref, onScopeDispose, ref, watch } from "vue";
+
+// A time limit instead of a depth: the same depth takes a fraction of a second in an endgame and minutes in a sharp middlegame.
+export const SEARCH_TIME_MS = 10_000;
 
 interface UseEvaluationOptions {
-  depth?: Ref<[number]>;
-  multipv?: Ref<[number]>;
+  fen: Readonly<Ref<string>>;
+  /**
+   * Argument of the UCI `position` command that leads to `fen`
+   */
+  position: Readonly<Ref<string>>;
+  lines: Readonly<Ref<number>>;
 }
 
 interface MultiPvInfo {
@@ -28,94 +33,81 @@ interface MultiPvInfo {
   favoredColor?: "white" | "black";
 }
 
-export async function useEvaluation(fen: Ref<string>, options?: UseEvaluationOptions) {
+export function useEvaluation({ fen, position, lines }: UseEvaluationOptions) {
+  const engineName = ref("Stockfish");
   const isEvaluationEnabled = ref(false);
   const isEvaluating = ref(false);
+  const searchId = ref(0);
   const currentDepth = ref(0);
   const nodesPerSecond = ref(0);
   const multiPvInfo = ref<MultiPvInfo[]>([]);
 
-  const currentTurnColor = computed(() => parseFen(fen.value).unwrap().turn);
-  const multiPvOption = computed(() => options?.multipv?.value[0] ?? 1);
+  // Only runs while the evaluation is on, since it holds several hundred megabytes even when idle
+  let engine: Promise<Stockfish> | undefined;
+  // Stopping a search makes the engine report it one last time, which must not count for the next position
+  let isListening = false;
+  let hasResults = false;
 
-  const sidecar = Command.sidecar("bin/stockfish");
-  const child = await sidecar.spawn();
+  watch([position, isEvaluationEnabled, lines], async (_new, _old, onCleanup) => {
+    if (!isEvaluationEnabled.value) {
+      resetResults();
+      await stopEngine();
+      return;
+    }
 
-  function sendAndWaitForCommand<T>(
-    input: string,
-    getResult: (command: ReturnType<typeof tryParseOne>) => T | undefined
-  ): Promise<T> {
-    return new Promise((resolve, reject) => {
-      const resolveOnCommand = (line: string) => {
-        const result = getResult(tryParseOne(line.trim()));
-        if (result === undefined) return;
-
-        sidecar.stdout.removeListener("data", resolveOnCommand);
-        resolve(result);
-      };
-
-      sidecar.stdout.on("data", resolveOnCommand);
-      child.write(input).catch((error) => {
-        sidecar.stdout.removeListener("data", resolveOnCommand);
-        reject(error);
-      });
+    let cancelled = false;
+    onCleanup(() => {
+      cancelled = true;
+      isListening = false;
     });
-  }
 
-  const engineName = await sendAndWaitForCommand("uci\n", (command) => {
-    if (command instanceof IdCommand && command.kind === "name") return command.value;
+    try {
+      engine ??= startStockfish(onEngineCommand);
+      const { name, prepareSearch, search } = await engine;
+      if (cancelled) return;
+      engineName.value = name;
+
+      await prepareSearch(position.value, lines.value);
+      if (cancelled) return;
+
+      hasResults = false;
+      isListening = true;
+      isEvaluating.value = true;
+      searchId.value += 1;
+      await search(SEARCH_TIME_MS);
+    } catch (error) {
+      if (cancelled) return;
+      console.error("Could not run the engine", error);
+      isEvaluationEnabled.value = false;
+    }
   });
 
-  sidecar.stderr.on("data", (line) => console.error(line));
-  sidecar.stdout.on("data", onEngineResponse);
-  // TODO: get threads/hash size from system
-  await Promise.all([child.write(`setoption name Threads value 1\n`), child.write(`setoption name Hash value 32\n`)]);
-
-  const stopEvaluationWatch = watch(
-    [fen, isEvaluationEnabled, options?.depth, options?.multipv],
-    async ([_newFen, _newIsEvaluationEnabled, _newDepth, _newMultiPv], _oldValues, onCleanup) => {
-      if (isEvaluationEnabled.value === false) {
-        isEvaluating.value = false;
-        currentDepth.value = 0;
-        nodesPerSecond.value = 0;
-        multiPvInfo.value = [];
-        void child.write("stop\n");
-        return;
-      }
-
-      let cancelled = false;
-      onCleanup(() => {
-        cancelled = true;
-        isEvaluating.value = false;
-        void child.write("stop\n");
-      });
-
-      const position = fen.value;
-      const depth = options?.depth?.value[0];
-
-      await child.write(`setoption name MultiPV value ${multiPvOption.value}\nposition fen ${position}\n`);
-      if (cancelled) return;
-
-      await sendAndWaitForCommand("isready\n", (command) => {
-        if (command instanceof ReadyOkCommand) return true;
-      });
-      if (cancelled) return;
-
-      await child.write(depth === undefined ? "go\n" : `go depth ${depth}\n`);
-      if (cancelled) return;
-
-      isEvaluating.value = true;
+  async function stopEngine() {
+    const startedEngine = engine;
+    engine = undefined;
+    // A failed start is already reported by the search that needed it
+    const runningEngine = await startedEngine?.catch(() => undefined);
+    try {
+      await runningEngine?.kill();
+    } catch (error) {
+      console.error("Could not stop the engine", error);
     }
-  );
+  }
+
+  function resetResults() {
+    isEvaluating.value = false;
+    currentDepth.value = 0;
+    nodesPerSecond.value = 0;
+    multiPvInfo.value = [];
+  }
 
   function getEvaluatedScore(
     centipawns: number | undefined,
     mate: number | undefined
   ): Pick<MultiPvInfo, "evaluatedScore" | "favoredColor"> {
-    const isWhiteToMove = currentTurnColor.value === "white";
+    const isWhiteToMove = parseFen(fen.value).unwrap().turn === "white";
     if (mate !== undefined) {
       const score = isWhiteToMove ? mate : -mate;
-      // "mate 0" means the side to move is already mated, so the other side is the one ahead
       return {
         evaluatedScore: `${score < 0 ? "-" : ""}#${Math.abs(score)}`,
         favoredColor: mate > 0 === isWhiteToMove ? "white" : "black",
@@ -130,10 +122,16 @@ export async function useEvaluation(fen: Ref<string>, options?: UseEvaluationOpt
     };
   }
 
-  function onEngineResponse(line: string) {
-    if (!isEvaluationEnabled.value) return;
+  function onEngineCommand(command: NonNullable<ReturnType<typeof tryParseOne>>) {
+    if (!isListening) return;
 
-    let _depth = 0;
+    if (command instanceof BestMoveCommand) {
+      isEvaluating.value = false;
+      return;
+    }
+    if (!(command instanceof InfoCommand)) return;
+
+    let _depth: number | undefined;
     let _selectiveDepth = 0;
     let _multipv: number | undefined;
     let _centipawns: number | undefined;
@@ -141,55 +139,47 @@ export async function useEvaluation(fen: Ref<string>, options?: UseEvaluationOpt
     let _nodesPerSecond = 0;
     let _principleVariation: UciMove[] = [];
 
-    const command = tryParseOne(line.trim());
-    if (!command) return;
-    if (command instanceof InfoCommand) {
-      for (const attribute of command.attributes) {
-        if (attribute instanceof DepthInfoAttr) _depth = attribute.depth;
-        else if (attribute instanceof SelectiveDepthInfoAttr) _selectiveDepth = attribute.depth;
-        else if (attribute instanceof MultiPrincipalVariationInfoAttr) _multipv = attribute.multiPv;
-        else if (attribute instanceof ScoreInfoAttr) {
-          _centipawns = attribute.centipawn;
-          _mate = attribute.mate;
-        } else if (attribute instanceof NpsInfoAttr) _nodesPerSecond = attribute.nps;
-        else if (attribute instanceof PrincipalVariationInfoAttr) _principleVariation = attribute.moves;
-      }
-
-      // skip update if
-      // * selective depth is not present
-      // * multipv is not present
-      // * multipv is greater than current multipv option
-      if (!_selectiveDepth || !_multipv || _multipv > multiPvOption.value) return;
-
-      currentDepth.value = _depth;
-      nodesPerSecond.value = _nodesPerSecond;
-
-      multiPvInfo.value[_multipv - 1] = {
-        id: _multipv - 1,
-        principleVariation: _principleVariation,
-        ...getEvaluatedScore(_centipawns, _mate),
-      };
-      multiPvInfo.value = multiPvInfo.value.filter((info) => info.id < multiPvOption.value);
-    } else if (command instanceof BestMoveCommand) {
-      isEvaluating.value = false;
+    for (const attribute of command.attributes) {
+      if (attribute instanceof DepthInfoAttr) _depth = attribute.depth;
+      else if (attribute instanceof SelectiveDepthInfoAttr) _selectiveDepth = attribute.depth;
+      else if (attribute instanceof MultiPrincipalVariationInfoAttr) _multipv = attribute.multiPv;
+      else if (attribute instanceof ScoreInfoAttr) {
+        _centipawns = attribute.centipawn;
+        _mate = attribute.mate;
+      } else if (attribute instanceof NpsInfoAttr) _nodesPerSecond = attribute.nps;
+      else if (attribute instanceof PrincipalVariationInfoAttr) _principleVariation = attribute.moves;
     }
+
+    // Stockfish answers a finished game with depth 0 and "bestmove (none)", which uci-parser-ts cannot parse
+    if (_depth === 0) {
+      resetResults();
+      return;
+    }
+    // Other info lines only report progress, such as the move being searched
+    if (!_depth || !_selectiveDepth || !_multipv) return;
+
+    currentDepth.value = _depth;
+    nodesPerSecond.value = _nodesPerSecond;
+
+    const id = _multipv - 1;
+    const otherLines = hasResults ? multiPvInfo.value.filter((info) => info.id !== id) : [];
+    const line = { id, principleVariation: _principleVariation, ...getEvaluatedScore(_centipawns, _mate) };
+    multiPvInfo.value = [...otherLines, line].sort((a, b) => a.id - b.id);
+    hasResults = true;
   }
 
-  async function killProcess() {
-    isEvaluationEnabled.value = false;
-    stopEvaluationWatch();
-    await child.kill();
-    sidecar.stdout.removeAllListeners();
-    sidecar.stderr.removeAllListeners();
-  }
+  onScopeDispose(() => {
+    isListening = false;
+    void stopEngine();
+  });
 
   return {
     engineName,
     isEvaluationEnabled,
     isEvaluating,
+    searchId,
     currentDepth,
     nodesPerSecond,
     multiPvInfo,
-    killProcess,
   };
 }
