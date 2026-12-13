@@ -1,15 +1,21 @@
 <template>
   <!-- No open animation: the hidden tab panel uses display: none, and showing it again replays the animation -->
   <!-- Each header draws both its edges, so it overlaps the line above instead of doubling it -->
+  <!-- The accordion keeps disabled items open, so a disabled section gets a value that is never open. The real one stays
+       in the accordion's state and reopens the section once it is enabled again. -->
   <AccordionItem
-    :value="value"
+    :value="disabled ? `${value}-disabled` : value"
+    :disabled="disabled"
     class="not-first:-mt-px not-last:border-b-0 [&_[data-slot=accordion-content]]:animate-none!"
   >
     <Popover>
-      <PopoverAnchor class="bg-muted hover:bg-foreground/7 relative flex items-center border-y text-xs">
+      <PopoverAnchor
+        class="bg-muted relative flex items-center border-y text-xs"
+        :class="disabled ? 'opacity-50' : 'hover:bg-foreground/7'"
+      >
         <!-- A button can't be nested in the accordion's own, so the trigger only holds the label and stretches its click area over the header -->
         <AccordionTrigger
-          class="focus-visible:after:ring-ring/50 static items-center gap-1.5 rounded-none border-0 py-2 pr-1 pl-3 text-xs transition-none after:absolute after:inset-0 hover:no-underline focus-visible:ring-0 focus-visible:after:ring-3 focus-visible:after:ring-inset"
+          class="focus-visible:after:ring-ring/50 static items-center gap-1.5 rounded-none border-0 py-2 pr-1 pl-3 text-xs transition-none after:absolute after:inset-0 hover:no-underline focus-visible:ring-0 focus-visible:after:ring-3 focus-visible:after:ring-inset disabled:opacity-100"
         >
           {{ heading }}
           <template #icon>
@@ -50,5 +56,6 @@ defineProps<{
   value: string;
   heading: string;
   count?: string;
+  disabled?: boolean;
 }>();
 </script>
