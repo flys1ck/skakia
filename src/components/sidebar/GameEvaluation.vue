@@ -49,9 +49,7 @@
               >
                 {{ line.evaluatedScore }}
               </span>
-              <span
-                class="-ml-0.5 min-w-0 overflow-hidden mask-[linear-gradient(to_right,black_85%,transparent)] whitespace-nowrap"
-              >
+              <BaseOverflowFade class="-ml-0.5 min-w-0">
                 <button
                   v-for="(move, index) in line.moves"
                   :key="index"
@@ -65,7 +63,7 @@
                   <span v-if="move.moveNumber" class="mr-0.5 opacity-70">{{ move.moveNumber }}</span
                   >{{ move.san }}
                 </button>
-              </span>
+              </BaseOverflowFade>
             </li>
           </ol>
         </TooltipTrigger>
@@ -90,6 +88,7 @@
 </template>
 
 <script setup lang="ts">
+import BaseOverflowFade from "@components/base/BaseOverflowFade.vue";
 import BaseSliderField from "@components/base/BaseSliderField.vue";
 import GameBoardThumbnail from "@components/games/GameBoardThumbnail.vue";
 import { useEvaluation } from "@composables/useEvaluation";
