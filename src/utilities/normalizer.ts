@@ -144,7 +144,9 @@ function parseChessDotComTimeControl(timeControl: string): ChessGame["clock"] {
   return { initial: Number.parseInt(initial), increment: Number.parseInt(increment) };
 }
 
-export function getPlayerColor(game: ChessGame, username: string): GameColor | undefined {
+type PlayerNames = { players: Record<GameColor, { name: string }> };
+
+export function getPlayerColor(game: PlayerNames, username: string): GameColor | undefined {
   const name = username.toLowerCase();
   if (!name) return undefined;
   if (game.players.white.name.toLowerCase() === name) return "white";

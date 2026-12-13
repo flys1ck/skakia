@@ -1,4 +1,8 @@
 <template>
+  <template v-if="studyExit">
+    <span v-if="isBlackMove && !followsBreak" class="text-muted-foreground col-span-7 pl-4">...</span>
+    <StudyExitRow :exit="studyExit" @open="$emit('studyexitopen', studyExit)" />
+  </template>
   <template v-if="node.move">
     <!-- white's move -->
     <template v-if="node.ply % 2 === 1">
@@ -8,21 +12,14 @@
       <button
         :data-node-id="node.id"
         class="col-span-7 py-0.5 pl-4 text-left font-light"
-        :class="node.id === activeNodeId ? 'bg-foreground/10' : 'hover:bg-muted'"
+        :class="moveClass"
         @click="$emit('nodeselect', node)"
       >
         {{ node.move.san }}{{ formatAnnotations(node.move.annotations) }}
       </button>
     </template>
-    <!-- black's move that starts a row: first move of the game, or after a comment or variation -->
-    <template
-      v-else-if="
-        (!node.previousPosition?.move ||
-          node.previousPosition.previousPosition?.variations.length ||
-          node.previousPosition.comment) &&
-        node.ply % 2 === 0
-      "
-    >
+    <!-- black's move that starts a row: first move of the game, or after a comment, variation or study exit -->
+    <template v-else-if="followsBreak || studyExit">
       <span class="col-span-2 flex items-center justify-end border-r py-0.5 pr-2 text-sm font-thin">
         {{ moveNumber }}
       </span>
@@ -30,7 +27,7 @@
       <button
         :data-node-id="node.id"
         class="col-span-7 py-0.5 pl-4 text-left font-light"
-        :class="node.id === activeNodeId ? 'bg-foreground/10' : 'hover:bg-muted'"
+        :class="moveClass"
         @click="$emit('nodeselect', node)"
       >
         {{ node.move.san }}{{ formatAnnotations(node.move.annotations) }}
@@ -41,7 +38,7 @@
       <button
         :data-node-id="node.id"
         class="col-span-7 py-0.5 pl-4 text-left font-light"
-        :class="node.id === activeNodeId ? 'bg-foreground/10' : 'hover:bg-muted'"
+        :class="moveClass"
         @click="$emit('nodeselect', node)"
       >
         {{ node.move.san }}{{ formatAnnotations(node.move.annotations) }}
@@ -82,20 +79,43 @@
 
 <script setup lang="ts">
 import GameTreeVariationItem from "@components/sidebar/GameTreeVariationItem.vue";
+import StudyExitRow from "@components/sidebar/StudyExitRow.vue";
 import { PositionNode } from "@composables/useGameTree";
 import { formatAnnotations } from "@utilities/move";
+import type { StudyExit } from "@utilities/studiedMoves";
 import { computed } from "vue";
 
 const props = defineProps<{
   node: PositionNode;
   activeNodeId?: string;
+  isStudied?: boolean;
+  // set when this move leaves the studies
+  studyExit?: StudyExit;
 }>();
 
 defineEmits<{
   nodeselect: [node: PositionNode];
+  studyexitopen: [exit: StudyExit];
 }>();
 
 const moveNumber = computed(() => {
   return Math.ceil(props.node.ply / 2);
+});
+
+const isBlackMove = computed(() => props.node.ply % 2 === 0);
+const followsBreak = computed(() => {
+  const previous = props.node.previousPosition;
+  return !previous?.move || !!previous.previousPosition?.variations.length || !!previous.comment;
+});
+
+// The highlight is a background image, so it layers over the studied color instead of replacing it
+const moveClass = computed(() => {
+  const isActive = props.node.id === props.activeNodeId;
+  return [
+    props.isStudied && "bg-studied/12",
+    isActive && "from-foreground/10 to-foreground/10 bg-linear-to-r",
+    !isActive &&
+      (props.isStudied ? "hover:from-foreground/5 hover:to-foreground/5 hover:bg-linear-to-r" : "hover:bg-muted"),
+  ];
 });
 </script>
