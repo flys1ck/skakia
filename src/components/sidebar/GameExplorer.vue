@@ -7,12 +7,13 @@
     <ExplorerSection
       value="study-moves"
       heading="Study moves"
+      :disabled="studies && !studies.moves.length"
       :count="studies ? pluralize(studies.moves.length, 'move') : undefined"
     >
       <div v-if="!studies" class="flex flex-col gap-2 px-4 py-1">
         <Skeleton v-for="i in 3" :key="i" class="h-5" />
       </div>
-      <ul v-else-if="studies.moves.length" class="divide-y">
+      <ul v-else class="divide-y">
         <li v-for="move in studies.moves" :key="`${move.source}-${move.destination}-${move.san}`">
           <ExplorerMoveRow :game="game" :orig="move.source as Key" :dest="move.destination as Key">
             <span class="font-medium">{{ move.san }}</span>
@@ -20,14 +21,13 @@
           </ExplorerMoveRow>
         </li>
       </ul>
-      <p v-else class="text-muted-foreground px-4 py-1 text-sm">This position isn't in your studies yet.</p>
     </ExplorerSection>
 
     <ExplorerSection
-      v-if="studies?.lineTotal"
       value="study-lines"
       heading="Study lines"
-      :count="pluralize(studies.lineTotal, 'line')"
+      :disabled="!studies?.lineTotal"
+      :count="studies ? pluralize(studies.lineTotal, 'line') : undefined"
     >
       <div v-for="chapter in linesByChapter" :key="chapter.id" class="not-first:border-t">
         <BaseTruncationTooltip :text="`${chapter.studyName} › ${chapter.name}`">
