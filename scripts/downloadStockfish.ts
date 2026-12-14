@@ -41,7 +41,7 @@ function getHostTargetTriple(): string {
   throw new Error(`Unsupported host: ${platform}-${process.arch}`);
 }
 
-const STOCKFISH_VERSION = process.env.STOCKFISH_VERSION;
+const STOCKFISH_VERSION = "19";
 const TARGET_TRIPLE = process.env.TARGET_TRIPLE ?? getHostTargetTriple();
 
 const IS_WINDOWS_TARGET = TARGET_TRIPLE.endsWith("-windows-msvc");

@@ -27,6 +27,11 @@ bun run types:check      # TypeScript type checking
 bun run test:unit        # Run Vitest unit tests (app and workspace packages)
 bun run test:bench       # Run benchmarks
 
+# Rust (run in src-tauri/; CI runs these too and fails on clippy warnings)
+cargo fmt
+cargo clippy --no-default-features --all-targets
+cargo test --no-default-features
+
 # Database
 bun run db:gen:types     # Regenerate TypeScript types from SQLite schema
 ```
@@ -74,7 +79,7 @@ Queries belong in `services/`, not in components or pages. Anything that changes
 - **App identifier**: Stays `com.openchess.dev` from before the rename to Skakia. It decides where the app data folder and database live, so changing it would make existing installs look empty.
 - **Runtime**: Everything runs on Bun, not Node. `bunfig.toml` (root and each package) makes `bun run` use Bun even where Node is installed. `bunx` ignores that setting, so prefer `bun run <tool>`.
 - **Tool versions**: Bun is pinned by `packageManager` in `package.json`. mise and CI read it from there, so do not repeat it elsewhere. Rust comes from rustup (stable).
-- **Stockfish binary**: Downloaded separately via `bun run scripts/downloadStockfish.ts`. Required for `tauri dev` / `tauri build`.
+- **Stockfish binary**: Downloaded separately via `bun run scripts/downloadStockfish.ts`, which also sets the version for CI. Required for `tauri dev` / `tauri build`.
 - **Issues**: Tracked in GitHub Issues.
 - **Branches**: `<type>/<short-description>`, e.g. `fix/promotion-overlay-flipped`. No issue number in the branch name.
 
