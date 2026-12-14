@@ -1,7 +1,7 @@
 import type { useGame } from "@composables/useGame";
 import type { PositionNode } from "@composables/useGameTree";
 import { loadGameAnalysis } from "@services/gameAnalysis";
-import { getGameAnalysisQueryKey, useGameAnalysisJob } from "@stores/useGameAnalysisJob";
+import { GAME_ANALYSIS_QUERY_KEY, getGameAnalysisQueryKey, useGameAnalysisJob } from "@stores/useGameAnalysisJob";
 import { useQuery } from "@tanstack/vue-query";
 import { getEnginePosition } from "@utilities/engine";
 import { JUDGMENTS, getAccuracies, reviewMoves } from "@utilities/gameAnalysis";
@@ -30,7 +30,7 @@ export function useGameAnalysis(game: ReturnType<typeof useGame>, playedGame: ()
   const { data: savedAnalysis, isPending } = useQuery({
     queryKey: computed(() => {
       const played = playedGame();
-      return played ? getGameAnalysisQueryKey(played) : ["game-analysis"];
+      return played ? getGameAnalysisQueryKey(played) : [GAME_ANALYSIS_QUERY_KEY];
     }),
     queryFn: () => loadGameAnalysis(playedGame()!),
     enabled: isSupported,

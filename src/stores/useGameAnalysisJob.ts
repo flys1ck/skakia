@@ -14,7 +14,8 @@ interface GameAnalysisFailure extends GameReference {
   message: string;
 }
 
-export const getGameAnalysisQueryKey = ({ source, gameId }: GameReference) => ["game-analysis", source, gameId];
+export const GAME_ANALYSIS_QUERY_KEY = "game-analysis";
+export const getGameAnalysisQueryKey = ({ source, gameId }: GameReference) => [GAME_ANALYSIS_QUERY_KEY, source, gameId];
 
 /**
  * Runs one analysis at a time, independent of the page that started it.

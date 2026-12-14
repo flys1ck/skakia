@@ -1,7 +1,7 @@
 <template>
   <Dialog v-model:open="settingsDialog.isOpen">
     <!--
-      Fixed height: the study storage chart loads after opening, and a centered dialog would grow and jump.
+      Fixed height: the storage overview loads after opening, and a centered dialog would grow and jump.
       Reka would focus the active section, and WebKit draws its focus ring even when the dialog was opened by mouse.
     -->
     <DialogContent
@@ -15,7 +15,7 @@
     >
       <DialogHeader class="border-b px-6 py-4">
         <DialogTitle>Settings</DialogTitle>
-        <DialogDescription class="sr-only">Integrations, board, sound, study storage and credits.</DialogDescription>
+        <DialogDescription class="sr-only">Integrations, board, sound, storage and credits.</DialogDescription>
       </DialogHeader>
       <TabsRoot v-model="settingsDialog.section" orientation="vertical" class="flex min-h-0 flex-1">
         <TabsList aria-label="Settings sections" class="flex w-56 shrink-0 flex-col overflow-y-auto border-r py-4">
@@ -51,7 +51,7 @@ import SettingsBoard from "@components/settings/SettingsBoard.vue";
 import SettingsCredits from "@components/settings/SettingsCredits.vue";
 import SettingsIntegrations from "@components/settings/SettingsIntegrations.vue";
 import SettingsSound from "@components/settings/SettingsSound.vue";
-import SettingsStudyStorage from "@components/settings/SettingsStudyStorage.vue";
+import SettingsStorage from "@components/settings/SettingsStorage.vue";
 import { Blocks, Grid2x2, HardDrive, Heart, Volume2 } from "@lucide/vue";
 import { type SettingsSection, useSettingsDialog } from "@stores/useSettingsDialog";
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from "reka-ui";
@@ -86,10 +86,10 @@ const SECTIONS: SectionDefinition[] = [
     component: SettingsSound,
   },
   {
-    value: "study-storage",
-    label: "Study Storage",
+    value: "storage",
+    label: "Storage",
     icon: HardDrive,
-    component: SettingsStudyStorage,
+    component: SettingsStorage,
   },
   {
     value: "credits",
