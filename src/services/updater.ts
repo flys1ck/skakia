@@ -1,31 +1,44 @@
-import { confirm } from "@tauri-apps/plugin-dialog";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { check } from "@tauri-apps/plugin-updater";
-import { toast } from "vue-sonner";
 
-export async function checkForAppUpdate(): Promise<void> {
-  let update;
-  try {
-    update = await check();
-  } catch {
-    return;
-  }
+const CHECK_TIMEOUT_MS = 30_000;
 
+export interface AppUpdate {
+  version: string;
+  /**
+   * Reports whole percentages, or nothing if the server doesn't send the download size.
+   */
+  download: (onProgress: (percentage: number) => void) => Promise<void>;
+  installAndRestart: () => Promise<void>;
+}
+
+export async function findUpdate(): Promise<AppUpdate | undefined> {
+  const update = await check({ timeout: CHECK_TIMEOUT_MS });
   if (!update) return;
 
-  const message = update.body
-    ? `Version ${update.version} is available.\n\n${update.body}`
-    : `Version ${update.version} is available. Install now?`;
+  return {
+    version: update.version,
+    async download(onProgress) {
+      let totalBytes: number | undefined;
+      let downloadedBytes = 0;
+      let percentage = 0;
 
-  const shouldInstall = await confirm(message, { title: "Update Skakia", kind: "info" });
-  if (!shouldInstall) return;
+      await update.download((event) => {
+        if (event.event === "Started") totalBytes = event.data.contentLength;
+        if (event.event !== "Progress" || !totalBytes) return;
 
-  try {
-    await update.downloadAndInstall();
-    await relaunch();
-  } catch (error) {
-    toast.error("Update failed", {
-      description: error instanceof Error ? error.message : "An unexpected error occurred",
-    });
-  }
+        downloadedBytes += event.data.chunkLength;
+        const newPercentage = Math.floor((downloadedBytes / totalBytes) * 100);
+        // Chunks are a few kB, so most of them don't change the percentage.
+        if (newPercentage === percentage) return;
+        percentage = newPercentage;
+        onProgress(percentage);
+      });
+    },
+    async installAndRestart() {
+      // On Windows the installer closes and restarts the app, so this never returns there.
+      await update.install();
+      await relaunch();
+    },
+  };
 }

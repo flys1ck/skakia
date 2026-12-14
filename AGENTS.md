@@ -57,7 +57,7 @@ bun run db:gen:types     # Regenerate TypeScript types from SQLite schema
 
 ### Backend (`src-tauri/`)
 
-- `main.rs` — Tauri setup: registers plugins (SQL, updater, shell, deep-link, single-instance, http, dialog, opener, process, window-state, and the MCP bridge in dev), runs migrations, initializes state.
+- `main.rs` — Tauri setup: registers plugins (SQL, updater, shell, deep-link, single-instance, http, opener, process, window-state, and the MCP bridge in dev), runs migrations, initializes state.
 - `database.rs` — Diesel database helpers.
 - `study_import.rs` — Imports a study in one transaction, which the SQL plugin can't do across calls.
 - `migrations/` — Diesel SQL migrations. Run automatically on app start.
