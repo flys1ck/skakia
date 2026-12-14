@@ -16,9 +16,11 @@
         :fen="game.fen.value"
         :engine-position="enginePosition"
         :orientation="game.orientation.value"
+        :saved-evaluation="analysis.savedEvaluation.value"
         @update:bestmoves="setBestMoveArrows"
         @play-line="game.playLine"
       />
+      <GameAnalysis v-if="playedGame" :analysis="analysis" :played-game="playedGame" />
       <!-- Move history -->
       <template v-if="game.tree.root.value">
         <div ref="moveListRef" class="grow overflow-y-auto scroll-smooth">
@@ -147,10 +149,12 @@
 </template>
 
 <script setup lang="ts">
+import GameAnalysis from "@components/sidebar/GameAnalysis.vue";
 import GameEvaluation from "@components/sidebar/GameEvaluation.vue";
 import GameExplorer from "@components/sidebar/GameExplorer.vue";
 import GameTreeItem from "@components/sidebar/GameTreeItem.vue";
 import { useGame } from "@composables/useGame";
+import { useGameAnalysis } from "@composables/useGameAnalysis";
 import { useStudiedMoves } from "@composables/useStudiedMoves";
 import { DrawShape } from "@lichess-org/chessground/draw";
 import { Key } from "@lichess-org/chessground/types";
@@ -185,6 +189,7 @@ const TABS = ["Game", "Explorer"];
 const selectedTab = ref("Game");
 const moveListRef = ref<HTMLElement>();
 const studiedMoves = useStudiedMoves(props.game.tree, () => props.playedGame);
+const analysis = useGameAnalysis(props.game, () => props.playedGame);
 
 function openStudyExit(exit: StudyExit) {
   props.game.setActivePosition(exit.position);

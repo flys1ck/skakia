@@ -86,8 +86,26 @@ describe("compareWithStudies", () => {
 describe("describePlayedGame", () => {
   const [game] = parsePgn('[White "Alice"]\n[Black "Bob"]\n\n1. e4 e5 (1... c5 2. Nf3) 2. Nc3 *');
 
+  const reference = { source: "lichess", gameId: "abcd1234" } as const;
+
   it("reads the user's color and the length of the mainline", () => {
-    expect(describePlayedGame(game, "bob")).toEqual({ playerColor: "black", plyCount: 3 });
-    expect(describePlayedGame(game, "carol").playerColor).toBeUndefined();
+    expect(describePlayedGame(game, "bob", reference)).toEqual({
+      ...reference,
+      playerColor: "black",
+      playerNames: { white: "Alice", black: "Bob" },
+      plyCount: 3,
+      isStandardChess: true,
+    });
+    expect(describePlayedGame(game, "carol", reference).playerColor).toBeUndefined();
+  });
+
+  it.each([
+    ["Standard", true],
+    ["From Position", true],
+    ["Chess960", false],
+    ["Crazyhouse", false],
+  ])("tells whether the variant %s is standard chess", (variant, isStandardChess) => {
+    const [variantGame] = parsePgn(`[Variant "${variant}"]\n\n1. e4 *`);
+    expect(describePlayedGame(variantGame, "bob", reference).isStandardChess).toBe(isStandardChess);
   });
 });

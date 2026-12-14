@@ -1,3 +1,4 @@
+import { getLineMoves, lineMoveToChessMove } from "@utilities/moves";
 import { describe, expect, it } from "vitest";
 import { PositionNode, useGameTree } from "./useGameTree";
 
@@ -103,6 +104,23 @@ describe("useGameTree", () => {
     expect(e4.variations.map(mainline)).toEqual([["c5", "Nf3", "Nc6"]]);
     expect(nc6.isInComment).toBeFalsy();
     expect(tree.activeNode.value?.id).toBe(nc6.id);
+  });
+
+  it("adds a variation once, without leaving the active position", () => {
+    const tree = useGameTree();
+    tree.fromPgn("1. e4 e5 2. Nf3 *");
+    const e4 = tree.root.value!.nextPosition!;
+    const line = getLineMoves(["c7c5", "g1f3"], e4.fen).map((move) => ({
+      fen: move.fen,
+      move: lineMoveToChessMove(move),
+    }));
+
+    tree.addVariation(e4, line, "Best: ");
+    tree.addVariation(e4, line, "Best: ");
+    expect(e4.variations.map(mainline)).toEqual([["c5", "Nf3"]]);
+    expect(e4.variations[0].startingComment).toEqual([{ type: "text", text: "Best: " }]);
+    expect(tree.activeNode.value?.id).toBe(tree.root.value!.id);
+    expect(tree.mainline.value).toHaveLength(4);
   });
 
   it("records the moved piece and treats mate as check", () => {

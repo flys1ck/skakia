@@ -24,9 +24,10 @@ function setup() {
   const fen = ref(INITIAL_FEN);
   const position = ref(`fen ${INITIAL_FEN}`);
   const lines = ref(1);
+  const isPaused = ref(false);
   scope = effectScope();
-  const evaluation = scope.run(() => useEvaluation({ fen, position, lines }))!;
-  return { fen, position, lines, ...evaluation };
+  const evaluation = scope.run(() => useEvaluation({ fen, position, lines, isPaused }))!;
+  return { fen, position, lines, isPaused, ...evaluation };
 }
 
 beforeEach(() => {
@@ -57,6 +58,22 @@ describe("useEvaluation", () => {
     isEvaluationEnabled.value = false;
     await flush();
     expect(engine.kill).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops while paused and continues afterwards", async () => {
+    const { isPaused, isEvaluationEnabled, isRunning } = setup();
+    isEvaluationEnabled.value = true;
+    await flush();
+
+    isPaused.value = true;
+    await flush();
+    expect(engine.kill).toHaveBeenCalledTimes(1);
+    expect(isRunning.value).toBe(false);
+
+    isPaused.value = false;
+    await flush();
+    expect(isRunning.value).toBe(true);
+    expect(engine.search).toHaveBeenCalledTimes(2);
   });
 
   it("kills an engine that is still starting when the panel closes", async () => {

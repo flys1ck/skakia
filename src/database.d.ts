@@ -21,6 +21,16 @@ export interface ChessPositions {
   position_key: string;
 }
 
+export interface GameAnalyses {
+  created_at: Generated<string>;
+  engine: string;
+  game_id: string;
+  id: Generated<number>;
+  nodes_per_position: number;
+  positions: string;
+  source: string;
+}
+
 export interface Lines {
   chapter: number;
   created_at: Generated<string>;
@@ -66,6 +76,7 @@ export interface StudyAuthors {
 export interface DB {
   chapters: Chapters;
   chess_positions: ChessPositions;
+  game_analyses: GameAnalyses;
   lines: Lines;
   positions: Positions;
   settings: Settings;

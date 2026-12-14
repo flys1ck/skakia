@@ -75,6 +75,22 @@ export function useGameTree() {
     return newNode;
   }
 
+  /**
+   * Adds a line next to the move that follows `parent`, without leaving the active position. Moves that are already in
+   * the tree are kept, so adding the same line twice changes nothing.
+   */
+  function addVariation(parent: PositionNode, moves: { fen: string; move: ChessMove }[], startingComment: string) {
+    let node = parent;
+    moves.forEach(({ fen, move }, index) => {
+      node =
+        findFollowUp(node, move.san) ??
+        insertNode(node, fen, {
+          move,
+          startingComment: index === 0 ? [{ type: "text", text: startingComment }] : undefined,
+        });
+    });
+  }
+
   // A move played after a sideline from a comment needs that sideline in the tree, or the move list could not show it.
   // Sidelines that start from a position of their own have no place in the tree.
   function toTreeNode(node: PositionNode): PositionNode | undefined {
@@ -166,6 +182,7 @@ export function useGameTree() {
     mainline,
     setActiveNode,
     addNode,
+    addVariation,
     reset,
     fromPgn,
   };

@@ -91,7 +91,7 @@ export function formatAnnotations(nags: number[] | undefined) {
     .join("");
 }
 
-interface MoveQuality {
+export interface MoveQuality {
   symbol: string;
   textClass: string;
   badgeColor: string;

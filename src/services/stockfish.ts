@@ -9,9 +9,10 @@ type EngineCommand = NonNullable<ReturnType<typeof tryParseOne>>;
 
 export type Stockfish = Awaited<ReturnType<typeof startStockfish>>;
 
-export async function startStockfish(onCommand: (command: EngineCommand) => void) {
+export async function startStockfish(onCommand: (command: EngineCommand) => void, onExit?: () => void) {
   const logicalCores = await invoke<number>("logical_core_count");
   const sidecar = Command.sidecar("bin/stockfish");
+  if (onExit) sidecar.on("close", onExit);
   const child = await sidecar.spawn();
 
   function sendAndWaitForCommand<T>(input: string, getResult: (command: EngineCommand) => T | undefined): Promise<T> {
@@ -58,11 +59,12 @@ export async function startStockfish(onCommand: (command: EngineCommand) => void
     );
   }
 
-  async function search(timeMs: number) {
-    await child.write(`go movetime ${timeMs}\n`);
+  async function search(limit: { timeMs: number } | { nodes: number }) {
+    await child.write("nodes" in limit ? `go nodes ${limit.nodes}\n` : `go movetime ${limit.timeMs}\n`);
   }
 
   async function kill() {
+    sidecar.removeAllListeners();
     sidecar.stdout.removeAllListeners();
     sidecar.stderr.removeAllListeners();
     await child.kill();
