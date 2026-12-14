@@ -3,7 +3,7 @@ import { useGameTree } from "@composables/useGameTree";
 import { type PromotionPiece, usePromotion } from "@composables/usePromotion";
 import { DrawShape } from "@lichess-org/chessground/draw";
 import { Color, Key, Piece } from "@lichess-org/chessground/types";
-import { playAudio } from "@services/audio";
+import { playAudio, preloadAudio } from "@services/audio";
 import { getMoveBadge } from "@utilities/annotations";
 import type { ChessMove, PositionNode } from "@utilities/gameTree";
 import { getPositionKey, isPromotion } from "@utilities/move";
@@ -33,20 +33,24 @@ export function useGame() {
     persistentShapes = [];
     isPromoting.value = false;
 
+    board = useChessground(element, {
+      orientation: board?.getOrientation() ?? options?.orientation,
+      position: getActivePosition(),
+      onMove: processMove,
+    });
+    orientation.value = board.getOrientation();
+    drawShapes();
+    preloadAudio();
+  }
+
+  function getActivePosition(): Position {
     const activeMove = tree.activeNode.value?.move;
-    const position = {
+    return {
       fen: fen.value,
       turnColor: pos.turn,
       lastMove: activeMove && [activeMove.source, activeMove.destination],
       isCheck: pos.isCheck(),
     };
-    board = useChessground(element, {
-      orientation: board?.getOrientation() ?? options?.orientation,
-      position,
-      onMove: processMove,
-    });
-    orientation.value = board.getOrientation();
-    drawShapes();
   }
 
   function resetBoard() {
@@ -58,7 +62,6 @@ export function useGame() {
     board?.setPosition({ fen: fen.value, turnColor: pos.turn });
 
     // reset game tree to starting position
-    // TODO: check if tree reset is really necessary here
     tree.reset();
     tree.addNode(fen.value);
     drawShapes();
@@ -85,14 +88,7 @@ export function useGame() {
     const nextPosition = tree.activeNode.value?.nextPosition;
     if (!nextPosition) return;
     if (nextPosition.move?.san !== "--") {
-      if (nextPosition.move?.isCapture) {
-        void playAudio("capture");
-      } else if (nextPosition.move?.isCheck) {
-        // TODO add proper sound
-        void playAudio("move");
-      } else {
-        void playAudio("move");
-      }
+      playAudio(nextPosition.move?.isCapture ? "capture" : "move");
     }
 
     setActivePosition(nextPosition);
@@ -159,17 +155,18 @@ export function useGame() {
 
     // remove en passanted pawn
     if (isEnPassant) board?.setPiece((fixedDestination[0] + source[1]) as Key, undefined);
-    if (isCheck) board?.setCheck();
 
     // play move audio
     if (isCapture) {
-      void playAudio("capture");
+      playAudio("capture");
     } else {
-      void playAudio("move");
+      playAudio("move");
     }
 
     fen.value = makeFen(pos.toSetup());
     board?.setTurn(fen.value, pos.turn);
+    // marks the king of the side to move, so the turn has to be set first
+    if (isCheck) board?.setCheck();
     // add recent move to game tree
     const nodeMove: ChessMove = {
       source: source,
@@ -184,13 +181,8 @@ export function useGame() {
   }
 
   function cancelPromotion() {
-    const lastPosition: Position = {
-      fen: fen.value,
-      turnColor: pos.turn,
-      // TODO last move is wrong
-      lastMove: board?.getLastMove(),
-    };
-    board?.setPosition(lastPosition);
+    // The board already shows the pawn on its last rank, so it goes back to the position before that move
+    board?.setPosition(getActivePosition());
     isPromoting.value = false;
   }
 
@@ -203,7 +195,6 @@ export function useGame() {
     const lastMove = board?.getLastMove();
     if (!lastMove) return;
 
-    // TODO fix very weird animation, when setting piece
     board?.setPiece(promotionSquare.value, piece);
     processMove(lastMove[0], lastMove[1], { promotionPiece });
     isPromoting.value = false;
@@ -270,7 +261,7 @@ export function useGame() {
     for (const move of moves) node = tree.addNode(move.fen, { move: lineMoveToChessMove(move) });
     if (!node) return;
 
-    void playAudio(node.move?.isCapture ? "capture" : "move");
+    playAudio(node.move?.isCapture ? "capture" : "move");
     setActivePosition(node);
   }
 

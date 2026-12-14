@@ -1,5 +1,6 @@
 <template>
   <Accordion
+    ref="accordion"
     type="multiple"
     :default-value="['study-moves', 'study-lines', 'tablebase', 'master-moves']"
     class="overflow-y-auto"
@@ -44,14 +45,7 @@
               <RouterLink
                 :to="`/studies/${line.study_id}/chapters/${line.chapter_id}/lines/${line.line_id}/#${encodeURIComponent(line.position_key)}`"
                 class="hover:bg-muted block truncate px-4 py-1 text-sm"
-                @pointermove="
-                  () =>
-                    game.setAutoShapes(
-                      [{ brush: 'paleTeal', orig: line.source as Key, dest: line.destination as Key }],
-                      'temporary'
-                    )
-                "
-                @pointerleave="() => game.setAutoShapes([], 'temporary')"
+                :data-preview-move="`${line.source}${line.destination}`"
                 @click="
                   () => {
                     studyOrigin.rememberOrigin(game);
@@ -152,6 +146,7 @@ import ExplorerSection from "@components/game/ExplorerSection.vue";
 import ExplorerTablebase from "@components/game/ExplorerTablebase.vue";
 import GameResultTag from "@components/game/GameResultTag.vue";
 import { useGame } from "@composables/useGame";
+import { useMovePreview } from "@composables/useMovePreview";
 import { explorerClient, mastersDatabase, type OpeningExplorerMasters } from "@flys1ck/lichess-client";
 import { Key } from "@lichess-org/chessground/types";
 import { STUDIES_QUERY_KEY } from "@modules/queryClient";
@@ -161,7 +156,7 @@ import { keepPreviousData, useQuery } from "@tanstack/vue-query";
 import { roundToFixed } from "@utilities/math";
 import { getPositionKey } from "@utilities/move";
 import { TABLEBASE_PIECE_LIMIT, countPieces } from "@utilities/tablebase";
-import { computed } from "vue";
+import { type ComponentPublicInstance, computed, useTemplateRef } from "vue";
 import { Accordion } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -181,6 +176,7 @@ defineEmits<{
 }>();
 
 const studyOrigin = useStudyOrigin();
+useMovePreview(useTemplateRef<ComponentPublicInstance>("accordion"), props.game);
 
 const fen = computed(() => props.game.fen.value);
 const positionKey = computed(() => getPositionKey(fen.value));

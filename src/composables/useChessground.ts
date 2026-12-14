@@ -92,8 +92,13 @@ export function useChessground(element: HTMLElement, options: UseChessgroundOpti
     });
   }
 
+  /**
+   * Changes a square without animation, as a replaced piece would fade out behind the new one.
+   */
   function setPiece(square: Key, piece: Piece | undefined) {
+    chessground.set({ animation: { enabled: false } });
     chessground.setPieces(new Map([[square, piece]]));
+    chessground.set({ animation: { enabled: true } });
   }
 
   function getLastMove() {
