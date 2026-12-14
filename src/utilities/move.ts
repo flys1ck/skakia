@@ -1,7 +1,10 @@
-import { Key, Role } from "@lichess-org/chessground/types";
+import type { ChessMove } from "@composables/useGameTree";
+import { Key, Piece, Role } from "@lichess-org/chessground/types";
 import { Chess } from "chessops/chess";
 import { chessgroundDests } from "chessops/compat";
 import { parseFen } from "chessops/fen";
+import type { NormalMove } from "chessops/types";
+import { makeSquare } from "chessops/util";
 
 export function isPromotion(destination: Key, pieceOnDestination: Role | undefined) {
   return pieceOnDestination === "pawn" && (destination[1] === "1" || destination[1] === "8");
@@ -12,6 +15,18 @@ export function getPossibleMoves(fen: string) {
   const position = Chess.fromSetup(setup).unwrap();
 
   return chessgroundDests(position);
+}
+
+export function toChessMove(move: NormalMove, san: string, piece: Piece, annotations?: number[]): ChessMove {
+  return {
+    source: makeSquare(move.from),
+    destination: makeSquare(move.to),
+    san,
+    isCapture: san.includes("x"),
+    isCheck: /[+#]/.test(san),
+    piece: { ...piece, promoted: !!move.promotion },
+    annotations,
+  };
 }
 
 export function getPositionKey(fen: string) {

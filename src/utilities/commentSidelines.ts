@@ -1,0 +1,178 @@
+import type { PositionNode } from "@composables/useGameTree";
+import type { CommentMove, CommentSegment } from "@utilities/comment";
+import { toChessMove } from "@utilities/move";
+import { Chess } from "chessops/chess";
+import { makeFen, parseFen } from "chessops/fen";
+import { makeSanAndPlay, parseSan } from "chessops/san";
+import type { NormalMove } from "chessops/types";
+
+const MAX_LOOKAHEAD = 8;
+
+/**
+ * Courses often write sidelines as plain text: "Better is 6...Nf6 7.O-O Nbd7". This replays such moves and sets the
+ * `position` of each one that can be placed. `anchor` is the position the comment belongs to.
+ *
+ * The positions are linked to the ones they follow, but not added to the game tree, as the comment already shows them.
+ */
+export function linkCommentMoves(segments: CommentSegment[], anchor: PositionNode): CommentSegment[] {
+  const boards = new Map<string, Chess | undefined>();
+  // every position reached by a move of this comment
+  const reached: PositionNode[] = [];
+  let current: PositionNode | undefined;
+  // a position given as FEN, and the positions reached before it
+  let fen: { position: PositionNode; earlier: PositionNode[] } | undefined;
+  const bracketStack: { current: typeof current; fen: typeof fen }[] = [];
+
+  const path: PositionNode[] = [];
+  for (let node: PositionNode | undefined = anchor; node; node = node.previousPosition) path.push(node);
+
+  function boardOf(node: PositionNode) {
+    if (!boards.has(node.id)) boards.set(node.id, readBoard(node.fen));
+    return boards.get(node.id);
+  }
+
+  const followUps = (node: PositionNode) => reached.filter((candidate) => candidate.previousPosition?.id === node.id);
+
+  function play(parent: PositionNode, san: string, annotations?: number[]): PositionNode | undefined {
+    const board = boardOf(parent)?.clone();
+    const move = board && (parseSan(board, san) as NormalMove | undefined);
+    if (!move) return undefined;
+
+    const piece = { role: board.board.getRole(move.from)!, color: board.turn };
+    const canonicalSan = makeSanAndPlay(board, move);
+    const fen = makeFen(board.toSetup());
+    const known = [...followUps(parent), parent.nextPosition, ...parent.variations].find((node) => node?.fen === fen);
+    if (known) {
+      if (known.isInComment && known.move) known.move.annotations ??= annotations;
+      return known;
+    }
+
+    const node: PositionNode = {
+      id: crypto.randomUUID(),
+      fen,
+      ply: parent.ply + 1,
+      move: toChessMove(move, canonicalSan, piece, annotations),
+      previousPosition: parent,
+      variations: [],
+      isInComment: true,
+    };
+    if (parent.isInComment) {
+      if (parent.nextPosition) parent.variations.push(node);
+      else parent.nextPosition = node;
+    }
+    return node;
+  }
+
+  // How far the text continues legally from a position. An illegal move counts against it, a change of topic does not.
+  function countLegalMoves(node: PositionNode, start: number) {
+    let board = boardOf(node);
+    let count = 0;
+    let isAdjacent = true;
+    for (const segment of segments.slice(start)) {
+      if (segment.type === "fen" || !board || count === MAX_LOOKAHEAD) break;
+      if (segment.type === "text") {
+        if (/[()]/.test(segment.text)) break;
+        isAdjacent &&= isGap(segment.text);
+        continue;
+      }
+      if (segment.plyBefore === undefined ? !isAdjacent : segment.plyBefore !== plyOf(board)) break;
+      const move = segment.san && parseSan(board, segment.san);
+      if (!move) return count - 0.5;
+      board = board.clone();
+      board.play(move);
+      count++;
+      isAdjacent = true;
+    }
+    return count;
+  }
+
+  function findParent(plyBefore: number, san: string, index: number): PositionNode | undefined {
+    const ancestors: PositionNode[] = [];
+    for (let node = current; node?.isInComment; node = node.previousPosition) ancestors.push(node);
+    const inComment = [...new Set([...ancestors, ...[...reached].reverse()])];
+    const outside = fen ? [fen.position, ...path] : path;
+
+    const candidates = [...inComment, ...outside]
+      .filter((node) => node.ply === plyBefore)
+      .map((node) => ({
+        node,
+        legalMoves: countLegalMoves(node, index),
+        isBeforeFen: !!fen && node !== fen.position && (fen.earlier.includes(node) || !inComment.includes(node)),
+        isRepeated: followUps(node).some((followUp) => followUp.move?.san.replace(/[+#]$/, "") === san),
+        // "6...Be7 (6...Nf6 7.O-O Nbd7) 7.O-O" without the brackets: the move that is still unanswered comes first
+        isAnswered: !inComment.includes(node) || followUps(node).length > 0,
+      }))
+      .filter(({ legalMoves }) => legalMoves > 0);
+    candidates.sort(
+      (a, b) =>
+        b.legalMoves - a.legalMoves ||
+        Number(a.isBeforeFen) - Number(b.isBeforeFen) ||
+        Number(a.isRepeated) - Number(b.isRepeated) ||
+        Number(b.node === current) - Number(a.node === current) ||
+        Number(a.isAnswered) - Number(b.isAnswered)
+    );
+    return candidates[0]?.node;
+  }
+
+  // "… for instance Bd6 19.c5": the move after the prose belongs to the line if the next numbered move needs it
+  function isNeededByNextMove(node: PositionNode, index: number) {
+    const next = segments.slice(index + 1).find((segment): segment is CommentMove => segment.type === "move");
+    return next?.plyBefore === node.ply + 1 && countLegalMoves(node, index) > 1;
+  }
+
+  let textSinceMove = "";
+  return segments.map((segment, index) => {
+    if (segment.type === "fen") {
+      const position = path.find((node) => node.fen === segment.fen) ?? createStart(segment.fen);
+      fen = position && { position, earlier: [...reached] };
+      current = undefined;
+      return segment;
+    }
+    if (segment.type === "text") {
+      textSinceMove += segment.text;
+      for (const bracket of segment.text.match(/[()]/g) ?? []) {
+        if (bracket === "(") bracketStack.push({ current, fen });
+        else if (bracketStack.length) ({ current, fen } = bracketStack.pop()!);
+      }
+      return segment;
+    }
+
+    const isAdjacent = isGap(textSinceMove);
+    textSinceMove = "";
+    const { san, plyBefore, annotations } = segment;
+    if (!san) return segment;
+
+    let parent: PositionNode | undefined;
+    if (plyBefore !== undefined) parent = findParent(plyBefore, san.replace(/[+#]$/, ""), index);
+    else if (current && (isAdjacent || isNeededByNextMove(current, index))) parent = current;
+    else return segment;
+
+    const position = parent && play(parent, san, annotations);
+    if (position && !reached.includes(position)) reached.push(position);
+    if (position || plyBefore !== undefined) current = position;
+    return position ? { ...segment, position } : segment;
+  });
+}
+
+function createStart(fen: string): PositionNode | undefined {
+  const board = readBoard(fen);
+  return board && { id: crypto.randomUUID(), fen, ply: plyOf(board), variations: [], isInComment: true };
+}
+
+function readBoard(fen: string) {
+  return parseFen(fen)
+    .chain((setup) => Chess.fromSetup(setup))
+    .unwrap(
+      (board) => board,
+      () => undefined
+    );
+}
+
+function plyOf(board: Chess) {
+  return (board.fullmoves - 1) * 2 + (board.turn === "black" ? 1 : 0);
+}
+
+// Text between two moves of the same line: spaces and symbols like "!?" or "⩲"
+function isGap(text: string) {
+  return !/[\p{L}\p{N}.,;:()/–-]/u.test(text);
+}

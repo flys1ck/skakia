@@ -63,7 +63,12 @@
         ]"
         aria-hidden
       />
-      <p v-html="node.comment" />
+      <GameTreeComment
+        v-if="node.comment"
+        :comment="node.comment"
+        :active-node-id="activeNodeId"
+        @nodeselect="(node) => $emit('nodeselect', node)"
+      />
       <!-- variations -->
       <div v-for="variation in node.previousPosition?.variations" :key="variation.id" class="space-x-0.5">
         <GameTreeVariationItem
@@ -78,6 +83,7 @@
 </template>
 
 <script setup lang="ts">
+import GameTreeComment from "@components/sidebar/GameTreeComment.vue";
 import GameTreeVariationItem from "@components/sidebar/GameTreeVariationItem.vue";
 import StudyExitRow from "@components/sidebar/StudyExitRow.vue";
 import { PositionNode } from "@composables/useGameTree";

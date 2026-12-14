@@ -1,6 +1,9 @@
 import { Key, Piece } from "@lichess-org/chessground/types";
 import { type PositionAnnotations, parseAnnotations } from "@utilities/annotations";
-import { NormalMove, Position, makeSquare, opposite } from "chessops";
+import type { CommentSegment } from "@utilities/comment";
+import { linkCommentMoves } from "@utilities/commentSidelines";
+import { toChessMove } from "@utilities/move";
+import { NormalMove, Position, opposite } from "chessops";
 import { makeFen, parseFen } from "chessops/fen";
 import { ChildNode, PgnNodeData, parsePgn, startingPosition } from "chessops/pgn";
 import { parseSan } from "chessops/san";
@@ -30,12 +33,14 @@ export interface PositionNode extends PositionAnnotations {
   previousPosition?: PositionNode;
   variations: PositionNode[];
   // only available on variations
-  startingComment?: string;
+  startingComment?: CommentSegment[];
+  // the position is only reachable from the text of a comment, the tree has no entry for it
+  isInComment?: boolean;
 }
 
 interface AddMoveOptions extends PositionAnnotations {
   move?: ChessMove;
-  startingComment?: string;
+  startingComment?: CommentSegment[];
 }
 
 export function useGameTree() {
@@ -45,16 +50,15 @@ export function useGameTree() {
   // Adding a move that already continues the active node selects that node instead of duplicating it.
   function addNode(fen: string, options?: AddMoveOptions): PositionNode {
     const parent = activeNode.value;
-    if (parent) {
-      const existingNode = [parent.nextPosition, ...parent.variations].find(
-        (child) => child && child.move?.san === options?.move?.san
-      );
-      if (existingNode) {
-        setActiveNode(existingNode);
-        return existingNode;
-      }
-    }
+    const node =
+      (parent && findFollowUp(parent, options?.move?.san)) ??
+      insertNode(parent && (toTreeNode(parent) ?? parent), fen, options);
 
+    setActiveNode(node);
+    return node;
+  }
+
+  function insertNode(parent: PositionNode | undefined, fen: string, options?: AddMoveOptions): PositionNode {
     const newNode: PositionNode = {
       ...options,
       id: crypto.randomUUID(),
@@ -62,14 +66,22 @@ export function useGameTree() {
       ply: parent ? parent.ply + 1 : startingPly(fen),
       previousPosition: parent,
       variations: [],
+      isInComment: parent?.isInComment,
     };
 
     if (!root.value) root.value = newNode;
     if (parent?.nextPosition) parent.variations.push(newNode);
     else if (parent) parent.nextPosition = newNode;
-
-    setActiveNode(newNode);
     return newNode;
+  }
+
+  // A move played after a sideline from a comment needs that sideline in the tree, or the move list could not show it.
+  // Sidelines that start from a position of their own have no place in the tree.
+  function toTreeNode(node: PositionNode): PositionNode | undefined {
+    if (!node.isInComment) return node;
+
+    const parent = node.previousPosition && toTreeNode(node.previousPosition);
+    return parent && (findFollowUp(parent, node.move?.san) ?? insertNode(parent, node.fen, { move: node.move }));
   }
 
   function setActiveNode(node: PositionNode) {
@@ -117,15 +129,7 @@ export function useGameTree() {
 
       setActiveNode(parent);
       const node = addNode(makeFen(position.toSetup()), {
-        move: {
-          source: makeSquare(move.from),
-          destination: makeSquare(move.to),
-          san: child.data.san,
-          isCapture: child.data.san.includes("x"),
-          isCheck: /[+#]/.test(child.data.san),
-          piece: { role, color, promoted: !!move.promotion },
-          annotations: child.data.nags,
-        },
+        move: toChessMove(move, child.data.san, { role, color }, child.data.nags),
         ...parseAnnotations(child.data.comments),
         startingComment,
       });
@@ -134,7 +138,20 @@ export function useGameTree() {
     };
     game.moves.children.forEach((child) => parseChild(rootNode, child, pos.clone()));
 
-    if (root.value) setActiveNode(root.value);
+    if (!root.value) return;
+    linkComments(root.value);
+    setActiveNode(root.value);
+  }
+
+  // Runs on the finished tree, so that comments can point to the moves that are already in it
+  function linkComments(start: PositionNode) {
+    const nodes = [start];
+    for (let node = nodes.pop(); node; node = nodes.pop()) {
+      if (node.comment) node.comment = linkCommentMoves(node.comment, node);
+      if (node.startingComment && node.previousPosition)
+        node.startingComment = linkCommentMoves(node.startingComment, node.previousPosition);
+      nodes.push(...node.variations, ...(node.nextPosition ? [node.nextPosition] : []));
+    }
   }
 
   const mainline = computed(() => {
@@ -152,6 +169,10 @@ export function useGameTree() {
     reset,
     fromPgn,
   };
+}
+
+function findFollowUp(node: PositionNode, san: string | undefined) {
+  return [node.nextPosition, ...node.variations].find((followUp) => followUp && followUp.move?.san === san);
 }
 
 function startingPly(fen: string) {
