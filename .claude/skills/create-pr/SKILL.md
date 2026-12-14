@@ -71,4 +71,4 @@ Use Conventional Commits: `type(scope): plain-language outcome`, for example `fi
 
 ## 5. Publish
 
-Asking for a PR is the go-ahead, so push and create it without asking again, then reply with the PR URL, the title and the body. Pass the body with `--body-file` (written to the scratchpad directory), because inline `--body` mangles backticks and newlines. If the branch already has a PR, use `gh pr edit` instead (see step 2).
+Asking for a PR is the go-ahead, so push and create it without asking again, then reply with the PR URL, the title and the body. Create it with `--assignee @me`. Pass the body with `--body-file` (written to the scratchpad directory), because inline `--body` mangles backticks and newlines. If the branch already has a PR, use `gh pr edit` instead (see step 2).

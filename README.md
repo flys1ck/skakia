@@ -57,7 +57,7 @@ Each worktree gets its own app identifier, Vite port and database (seeded from y
 
 ## Updating Stockfish
 
-Find new Stockfish releases on the [official Stockfish releases page](https://github.com/official-stockfish/Stockfish/releases). Set `STOCKFISH_VERSION` to the release number in your local environment, then run:
+Find new Stockfish releases on the [official Stockfish releases page](https://github.com/official-stockfish/Stockfish/releases). Set `STOCKFISH_VERSION` in `scripts/downloadStockfish.ts` to the release number (CI uses it too), then run:
 
 ```bash
 bun run scripts/downloadStockfish.ts
@@ -106,7 +106,6 @@ Creates a **draft** GitHub release named `Skakia v<version>` with auto-generated
 
 | Secret                               | Purpose                      |
 | ------------------------------------ | ---------------------------- |
-| `STOCKFISH_VERSION`                  | Stockfish version            |
 | `TAURI_SIGNING_PRIVATE_KEY`          | Signs update artifacts       |
 | `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | Password for the signing key |
 

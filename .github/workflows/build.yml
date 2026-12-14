@@ -9,20 +9,19 @@ on:
   push:
     branches: main
 
-env:
-  STOCKFISH_VERSION: 19
-
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A new push replaces the running build of a PR. Builds on main always finish, so they can save their caches.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   frontend-checks:
     name: Frontend Checks
     runs-on: ubuntu-22.04
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         name: Setup Bun
       - run: bun install --frozen-lockfile
       - run: bun run fmt:check
@@ -33,6 +32,37 @@ jobs:
         working-directory: packages/skakia-extension
         run: bun run build && bun run build:firefox
 
+  rust-checks:
+    name: Rust Checks
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: src-tauri
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Rust Toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+      - run: cargo fmt --check
+      # Same inputs as in the build job so both share one cache.
+      - name: Install Linux dependencies
+        uses: awalsh128/cache-apt-pkgs-action@9b0ebd2696a96af6cadc7d8863f1facc97353a82 # v2.0.4
+        with:
+          packages: libwebkit2gtk-4.1-dev libayatana-appindicator3-dev
+          version: ubuntu-22.04-3
+      # tauri-build fails when the sidecar is missing, but the checks never run it.
+      - name: Create placeholder sidecar
+        run: mkdir bin && touch bin/stockfish-x86_64-unknown-linux-gnu
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri -> target
+      # Without the default custom-protocol feature, Tauri does not need a built frontend.
+      - run: cargo clippy --locked --no-default-features --all-targets -- -D warnings
+      - run: cargo test --locked --no-default-features
+
   build:
     name: Build
     strategy:
@@ -42,31 +72,33 @@ jobs:
             arch: "x86_64"
             targetTriple: "x86_64-unknown-linux-gnu"
     runs-on: ${{ matrix.platform }}
+    timeout-minutes: 30
     env:
       TARGET_TRIPLE: ${{ matrix.targetTriple }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         name: Setup Bun
       - name: Setup Rust Toolchain
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
+          toolchain: stable
           # Those targets are only used on macos runners so it's in an `if` to slightly speed up windows and linux builds.
           targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
       - run: bun install --frozen-lockfile
       # Cached because the Ubuntu mirror sometimes serves these packages at ~90 kB/s.
       - name: Install Linux dependencies
         if: matrix.platform == 'ubuntu-22.04'
-        uses: awalsh128/cache-apt-pkgs-action@v2.0.4
+        uses: awalsh128/cache-apt-pkgs-action@9b0ebd2696a96af6cadc7d8863f1facc97353a82 # v2.0.4
         with:
           packages: libwebkit2gtk-4.1-dev libayatana-appindicator3-dev
           version: ${{ matrix.platform }}-3
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: stockfish-cache
         with:
           path: |
             external/stockfish
-          key: stockfish-${{ env.STOCKFISH_VERSION }}-${{ matrix.targetTriple }}
+          key: stockfish-${{ hashFiles('scripts/downloadStockfish.ts') }}-${{ matrix.targetTriple }}
       - name: Install Stockfish
         run: bun run scripts/downloadStockfish.ts
         if: steps.stockfish-cache.outputs.cache-hit != 'true'
@@ -74,14 +106,12 @@ jobs:
         run: |
           mkdir src-tauri/bin
           bun run scripts/generateTargetTriple.ts
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: src-tauri -> target
-      - uses: tauri-apps/tauri-action@action-v1.0.0
+      - uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           # Frontend Checks already runs vue-tsc, so skip the one in `bun run build`.
           args: --no-bundle --config '{"build":{"beforeBuildCommand":"bun run vite build"}}'
