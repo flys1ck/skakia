@@ -7,8 +7,7 @@
       <EmptyTitle>Page not found</EmptyTitle>
       <EmptyDescription>
         There is nothing at
-        <code class="bg-muted rounded px-1 py-0.5 font-mono text-xs break-all">{{ route.path }}</code
-        >.
+        <code class="bg-muted rounded px-1 py-0.5 font-mono text-xs break-all">{{ route.path }}</code>.
       </EmptyDescription>
     </EmptyHeader>
     <EmptyContent class="flex-row justify-center">

@@ -10,7 +10,7 @@ A cross-platform desktop chess application built with Tauri and Vue 3.
 ## Prerequisites
 
 - [Rust](https://rustup.rs/)
-- [Bun](https://bun.sh/)
+- [Bun](https://bun.sh/). With [mise](https://mise.jdx.dev/), `mise trust && mise install` in the repository installs the right version. Node.js is not needed.
 - Linux only:
 
 ```bash

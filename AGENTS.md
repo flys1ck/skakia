@@ -72,6 +72,8 @@ Queries belong in `services/`, not in components or pages. Anything that changes
 ## Development Notes
 
 - **App identifier**: Stays `com.openchess.dev` from before the rename to Skakia. It decides where the app data folder and database live, so changing it would make existing installs look empty.
+- **Runtime**: Everything runs on Bun, not Node. `bunfig.toml` (root and each package) makes `bun run` use Bun even where Node is installed. `bunx` ignores that setting, so prefer `bun run <tool>`.
+- **Tool versions**: Bun is pinned by `packageManager` in `package.json`. mise and CI read it from there, so do not repeat it elsewhere. Rust comes from rustup (stable).
 - **Stockfish binary**: Downloaded separately via `bun run scripts/downloadStockfish.ts`. Required for `tauri dev` / `tauri build`.
 - **Issues**: Tracked in GitHub Issues.
 - **Branches**: `<type>/<short-description>`, e.g. `fix/promotion-overlay-flipped`. No issue number in the branch name.
