@@ -76,14 +76,6 @@ Queries belong in `services/`, not in components or pages. Anything that changes
 - **Issues**: Tracked in GitHub Issues.
 - **Branches**: `<type>/<short-description>`, e.g. `fix/promotion-overlay-flipped`. No issue number in the branch name.
 
-## Code Comments
-
-- Default to no comments. Names and structure should carry the meaning.
-- Add a comment only for a non-obvious _why_: a workaround, a constraint from an external API/library, a surprising edge case, or a deliberate trade-off.
-- Never narrate what the code does, restate the function name, or describe the change you just made ("// added X", "// fixed bug").
-- Do not add JSDoc/rustdoc to internal helpers unless the signature alone is ambiguous.
-- Keep existing comments accurate; delete ones your change makes stale.
-
 ## Parallel worktrees
 
 Parallel PRs each get a git worktree (Claude Code puts them in `.claude/worktrees/`). Start the app there with `bun run dev:worktree`, not `bun tauri dev`. In the main checkout the script deletes the `com.openchess.dev.<worktree-name>` data folders of worktrees that `git worktree list` no longer shows, then runs `bun tauri dev`. In a worktree it does that cleanup too, and:
