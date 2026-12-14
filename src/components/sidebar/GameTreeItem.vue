@@ -50,7 +50,7 @@
       node.nextPosition && "..."
     }}</span>
     <div
-      class="bg-muted/50 text-foreground/90 relative col-span-full border-y px-2 py-1.5 text-xs/[18px] wrap-break-word"
+      class="bg-muted/50 text-muted-foreground relative col-span-full border-y px-2 py-1.5 text-xs/[18px] wrap-break-word [&_b]:font-medium"
     >
       <span
         class="absolute inset-y-0"
@@ -81,7 +81,7 @@
 import GameTreeVariationItem from "@components/sidebar/GameTreeVariationItem.vue";
 import StudyExitRow from "@components/sidebar/StudyExitRow.vue";
 import { PositionNode } from "@composables/useGameTree";
-import { formatAnnotations } from "@utilities/move";
+import { formatAnnotations, getMoveQuality } from "@utilities/move";
 import type { StudyExit } from "@utilities/studiedMoves";
 import { computed } from "vue";
 
@@ -112,6 +112,7 @@ const followsBreak = computed(() => {
 const moveClass = computed(() => {
   const isActive = props.node.id === props.activeNodeId;
   return [
+    getMoveQuality(props.node.move?.annotations)?.textClass,
     props.isStudied && "bg-studied/12",
     isActive && "from-foreground/10 to-foreground/10 bg-linear-to-r",
     !isActive &&

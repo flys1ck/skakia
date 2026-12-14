@@ -128,6 +128,12 @@ cg-container .cg-custom-svgs {
   z-index: 4;
 }
 
+/* Chessground asks for Noto Sans, which the app does not ship, so labels would fall back to a serif font */
+cg-container .cg-custom-svgs text {
+  font-family: var(--font-sans);
+  font-weight: 600;
+}
+
 cg-container .cg-shapes-below {
   overflow: hidden;
   z-index: 1;
