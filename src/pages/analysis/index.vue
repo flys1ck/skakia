@@ -3,7 +3,7 @@
 </template>
 
 <script setup lang="ts">
-import GameMain from "@components/GameMain.vue";
+import GameMain from "@components/game/GameMain.vue";
 import { useGame } from "@composables/useGame";
 import { navigationItems } from "@data/navigationItems";
 import { useBreadcrumbs } from "@stores/useBreadcrumbs";

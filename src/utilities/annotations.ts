@@ -1,16 +1,10 @@
-import type { ChessMove } from "@composables/useGameTree";
 import type { DrawShape } from "@lichess-org/chessground/draw";
 import type { Key } from "@lichess-org/chessground/types";
-import { type CommentSegment, parseComment } from "@utilities/comment";
+import { parseComment } from "@utilities/comment";
+import type { ChessMove, PositionAnnotations } from "@utilities/gameTree";
 import { getMoveQuality } from "@utilities/move";
 import { parseComment as parseShapes } from "chessops/pgn";
 import { makeSquare } from "chessops/util";
-
-export interface PositionAnnotations {
-  comment?: CommentSegment[];
-  // arrows and highlighted squares
-  shapes?: DrawShape[];
-}
 
 // PGN has no syntax of its own for shapes, so they are written into comments: {[%cal Ge2e4] text}
 export function parseAnnotations(comments: string[] | undefined): PositionAnnotations {

@@ -1,7 +1,7 @@
 import { db, execute, selectFirst } from "@services/database";
 import { ref, watch } from "vue";
 
-export async function useSetting(key: string, initialValue: string) {
+export async function useDatabaseSetting(key: string, initialValue: string) {
   const getItem = async (key: string) => {
     const query = db.selectFrom("settings").select("value").where("key", "=", key).compile();
     return (await selectFirst(query))?.value ?? null;

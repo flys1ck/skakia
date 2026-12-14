@@ -149,10 +149,10 @@
 </template>
 
 <script setup lang="ts">
-import GameAnalysis from "@components/sidebar/GameAnalysis.vue";
-import GameEvaluation from "@components/sidebar/GameEvaluation.vue";
-import GameExplorer from "@components/sidebar/GameExplorer.vue";
-import GameTreeItem from "@components/sidebar/GameTreeItem.vue";
+import GameAnalysis from "@components/game/GameAnalysis.vue";
+import GameEvaluation from "@components/game/GameEvaluation.vue";
+import GameExplorer from "@components/game/GameExplorer.vue";
+import GameTreeItem from "@components/game/GameTreeItem.vue";
 import { useGame } from "@composables/useGame";
 import { useGameAnalysis } from "@composables/useGameAnalysis";
 import { useStudiedMoves } from "@composables/useStudiedMoves";

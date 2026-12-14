@@ -65,8 +65,8 @@
 </template>
 
 <script setup lang="ts">
-import GameTreeComment from "@components/sidebar/GameTreeComment.vue";
-import { PositionNode } from "@composables/useGameTree";
+import GameTreeComment from "@components/game/GameTreeComment.vue";
+import type { PositionNode } from "@utilities/gameTree";
 import { formatAnnotations, getMoveQuality } from "@utilities/move";
 import { computed } from "vue";
 

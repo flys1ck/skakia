@@ -1,5 +1,5 @@
 import { type GameJson, type GamePlayerUser, type GameStatusName } from "@flys1ck/lichess-client";
-import { ChessDotComGame } from "@services/chessdotcom";
+import type { ChessDotComGame } from "@services/chessdotcom";
 import { type FinalPosition, getFinalPosition, getMoveStringFromSan } from "@utilities/moves";
 import { lichessRules } from "chessops/compat";
 import { parsePgn } from "chessops/pgn";

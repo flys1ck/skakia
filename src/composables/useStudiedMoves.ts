@@ -1,5 +1,6 @@
 import type { useGameTree } from "@composables/useGameTree";
-import { db, select, selectFirst } from "@services/database";
+import { STUDIES_QUERY_KEY } from "@modules/queryClient";
+import { loadStudiedMoves } from "@services/studyPositions";
 import { useQuery } from "@tanstack/vue-query";
 import { getPositionKey } from "@utilities/move";
 import { type PlayedGame, compareWithStudies } from "@utilities/studiedMoves";
@@ -14,21 +15,8 @@ export function useStudiedMoves(tree: ReturnType<typeof useGameTree>, playedGame
   const positionKeys = computed(() => nodes.value.map((node) => getPositionKey(node.fen)));
 
   const { data } = useQuery({
-    queryKey: ["studies", "played-game", positionKeys],
-    queryFn: async () => {
-      const movesQuery = db
-        .selectFrom("positions")
-        .innerJoin("chess_positions", "chess_positions.id", "positions.chess_position")
-        .where("chess_positions.position_key", "in", positionKeys.value)
-        .select(({ fn }) => ["position_key", "san", fn.count<number>("line").distinct().as("line_count")])
-        .groupBy(["position_key", "san"])
-        .orderBy("line_count", "desc")
-        .compile();
-      const anyLineQuery = db.selectFrom("lines").select("id").limit(1).compile();
-
-      const [moves, anyLine] = await Promise.all([select(movesQuery), selectFirst(anyLineQuery)]);
-      return { moves, hasStudies: anyLine !== undefined };
-    },
+    queryKey: [STUDIES_QUERY_KEY, "played-game", positionKeys],
+    queryFn: () => loadStudiedMoves(positionKeys.value),
     enabled: () => positionKeys.value.length > 0,
   });
 

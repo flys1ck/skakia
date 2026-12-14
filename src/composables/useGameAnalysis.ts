@@ -1,10 +1,10 @@
 import type { useGame } from "@composables/useGame";
-import type { PositionNode } from "@composables/useGameTree";
 import { loadGameAnalysis } from "@services/gameAnalysis";
 import { GAME_ANALYSIS_QUERY_KEY, getGameAnalysisQueryKey, useGameAnalysisJob } from "@stores/useGameAnalysisJob";
 import { useQuery } from "@tanstack/vue-query";
 import { getEnginePosition } from "@utilities/engine";
 import { JUDGMENTS, getAccuracies, reviewMoves } from "@utilities/gameAnalysis";
+import type { PositionNode } from "@utilities/gameTree";
 import { lineMoveToChessMove } from "@utilities/moves";
 import { formatScore } from "@utilities/score";
 import type { GameReference, PlayedGame } from "@utilities/studiedMoves";

@@ -1,5 +1,5 @@
-import type { ChessMove } from "@composables/useGameTree";
 import type { Key, Piece } from "@lichess-org/chessground/types";
+import type { ChessMove } from "@utilities/gameTree";
 import type { Rules } from "chessops";
 import { Chess } from "chessops/chess";
 import { INITIAL_BOARD_FEN, INITIAL_FEN, makeFen, parseFen } from "chessops/fen";

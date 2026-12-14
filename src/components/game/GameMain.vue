@@ -8,8 +8,8 @@
 </template>
 
 <script setup lang="ts">
-import GameChessboard from "@components/GameChessboard.vue";
-import GameContextSidebar from "@components/sidebar/GameContextSidebar.vue";
+import GameChessboard from "@components/game/GameChessboard.vue";
+import GameContextSidebar from "@components/game/GameContextSidebar.vue";
 import { useGame } from "@composables/useGame";
 import type { PlayedGame } from "@utilities/studiedMoves";
 

@@ -1,9 +1,9 @@
 import pinia from "@modules/pinia";
 import queryClient from "@modules/queryClient";
 import router from "@modules/router";
+import { initDeepLinks } from "@services/deepLinks";
 import { initLichessStore } from "@stores/useLichess";
 import { VueQueryPlugin } from "@tanstack/vue-query";
-import { initDeepLinks } from "@utilities/deepLinks";
 import { createApp } from "vue";
 import App from "./App.vue";
 import "./assets/css/main.css";

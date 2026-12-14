@@ -1,4 +1,4 @@
-import type { PositionNode } from "@composables/useGameTree";
+import type { PositionNode } from "@utilities/gameTree";
 import type { Game, PgnNodeData } from "chessops/pgn";
 import { getPositionKey } from "./move";
 import { type GameColor, getPlayerColor } from "./normalizer";

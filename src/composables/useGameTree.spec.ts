@@ -1,6 +1,7 @@
+import type { PositionNode } from "@utilities/gameTree";
 import { getLineMoves, lineMoveToChessMove } from "@utilities/moves";
 import { describe, expect, it } from "vitest";
-import { PositionNode, useGameTree } from "./useGameTree";
+import { useGameTree } from "./useGameTree";
 
 describe("useGameTree", () => {
   it("numbers moves from the FEN of a custom starting position", () => {

@@ -53,10 +53,10 @@
 </template>
 
 <script setup lang="ts">
+import type { StudySummary } from "@services/studies";
 import { createSeededRandom } from "@utilities/random";
 import { coverColors, StudyCoverStyle } from "@utilities/studyCover";
 import { computed } from "vue";
-import { StudySummary } from "@/types";
 
 const props = defineProps<{
   name: string;

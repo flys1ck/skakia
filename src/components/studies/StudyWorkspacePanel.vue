@@ -107,7 +107,7 @@
 import BaseTruncationTooltip from "@components/base/BaseTruncationTooltip.vue";
 import StudyImportProgress from "@components/studies/StudyImportProgress.vue";
 import { ChevronLeft, ChevronRight, ChevronsUpDown, Pencil } from "@lucide/vue";
-import { db, select, selectFirst } from "@services/database";
+import { loadChapters, loadLines, loadOuterLineOfChapter } from "@services/studies";
 import { useStudyImport } from "@stores/useStudyImport";
 import { computed, ref, shallowRef, useId, useTemplateRef, watch } from "vue";
 import { useRouter } from "vue-router";
@@ -159,28 +159,14 @@ const nextChapter = computed(() =>
 const studyImport = useStudyImport();
 const isImporting = computed(() => studyImport.job?.studyId === props.studyId);
 
-async function loadChapters() {
-  const chapterQuery = db
-    .selectFrom("chapters")
-    .leftJoin("lines", "lines.chapter", "chapters.id")
-    .select(({ fn }) => ["chapters.id", "chapters.name", fn.count<number>("lines.id").as("line_count")])
-    .where("chapters.study", "=", props.studyId)
-    .groupBy("chapters.id")
-    .orderBy("chapters.id")
-    .compile();
-  chapters.value = await select(chapterQuery);
+async function refreshChapters() {
+  chapters.value = await loadChapters(props.studyId);
 }
 
-async function loadLines() {
+async function refreshLines() {
   const chapterId = props.chapterId;
   if (!chapterId) return;
-  const lineQuery = db
-    .selectFrom("lines")
-    .select(["id", "name"])
-    .where("chapter", "=", chapterId)
-    .orderBy("id")
-    .compile();
-  const rows = await select(lineQuery);
+  const rows = await loadLines(chapterId);
   if (chapterId === props.chapterId) lines.value = rows;
 }
 
@@ -195,14 +181,7 @@ async function openPreviousLine() {
   }
   const chapter = previousChapter.value;
   if (!chapter) return;
-  const lastLineQuery = db
-    .selectFrom("lines")
-    .select("id")
-    .where("chapter", "=", chapter.id)
-    .orderBy("id", "desc")
-    .limit(1)
-    .compile();
-  const lastLine = await selectFirst(lastLineQuery);
+  const lastLine = await loadOuterLineOfChapter(chapter.id, "last");
   if (lastLine) openLine(chapter.id, lastLine.id);
 }
 
@@ -216,12 +195,12 @@ function selectChapter(chapterId: number) {
   if (chapterId !== props.chapterId) router.push(`/studies/${props.studyId}/chapters/${chapterId}`);
 }
 
-watch(() => props.studyId, loadChapters, { immediate: true });
-watch(() => props.chapterId, loadLines, { immediate: true });
+watch(() => props.studyId, refreshChapters, { immediate: true });
+watch(() => props.chapterId, refreshLines, { immediate: true });
 
 watch(isImporting, async (importing) => {
   if (importing) return;
-  await Promise.all([loadChapters(), loadLines()]);
+  await Promise.all([refreshChapters(), refreshLines()]);
 });
 
 watch(

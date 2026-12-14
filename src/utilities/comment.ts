@@ -1,19 +1,4 @@
-import type { PositionNode } from "@composables/useGameTree";
-
-export interface CommentMove {
-  type: "move";
-  text: string;
-  // undefined for squares and moves in prose like "Bc8-f5", which are never part of a sideline
-  san?: string;
-  // half moves played before this one, if the comment numbers the move
-  plyBefore?: number;
-  annotations?: number[];
-  // where the move leads, if it could be replayed
-  position?: PositionNode;
-}
-
-// "fen" is the starting position of the moves after it and has no text of its own
-export type CommentSegment = { type: "text"; text: string } | { type: "fen"; fen: string } | CommentMove;
+import type { CommentSegment } from "@utilities/gameTree";
 
 const FEN = /@@StartFEN@@([^@]+)@@EndFEN@@/;
 // The leading group stands in for a lookbehind, which the oldest supported WebKit (Safari 15) cannot parse.

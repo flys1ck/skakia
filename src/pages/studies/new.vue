@@ -39,7 +39,7 @@ import StudyImportFields from "@components/studies/StudyImportFields.vue";
 import { useFieldError } from "@composables/useFieldError";
 import { useStudyImportPlan } from "@composables/useStudyImportPlan";
 import { navigationItems } from "@data/navigationItems";
-import { db, selectFirst } from "@services/database";
+import { type EditableStudy, isStudyNameTaken } from "@services/studies";
 import { loadKnownAuthors } from "@services/studyAuthors";
 import { importStudy } from "@services/studyImport";
 import { useBreadcrumbs } from "@stores/useBreadcrumbs";
@@ -59,7 +59,6 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { EditableStudy } from "@/types";
 
 const { setBreadcrumbs } = useBreadcrumbs();
 setBreadcrumbs([
@@ -107,8 +106,8 @@ async function onSubmit() {
   const authors = cleanAuthors(studyFormData.authors);
 
   try {
-    const existingStudy = await selectFirst(db.selectFrom("studies").select("id").where("name", "=", name).compile());
-    setNameError(existingStudy ? "A study with this name already exists" : undefined);
+    const isNameTaken = await isStudyNameTaken(name);
+    setNameError(isNameTaken ? "A study with this name already exists" : undefined);
     if (nameError.value) return;
 
     const target = { type: "newStudy", name, authors } as const;

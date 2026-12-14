@@ -91,6 +91,7 @@
 import StudyCover from "@components/studies/StudyCover.vue";
 import StudyImportProgress from "@components/studies/StudyImportProgress.vue";
 import { Ellipsis, FileUp, Pencil, Trash2 } from "@lucide/vue";
+import type { StudySummary } from "@services/studies";
 import { useStudyImport } from "@stores/useStudyImport";
 import { abbreviateAuthors, formatAuthor } from "@utilities/studyAuthors";
 import { coverColors, StudyCoverStyle } from "@utilities/studyCover";
@@ -103,7 +104,6 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
-import { StudySummary } from "@/types";
 
 const props = defineProps<{ study: StudySummary; coverStyle: StudyCoverStyle; collectorNumber: string }>();
 const emit = defineEmits<{ delete: [] }>();

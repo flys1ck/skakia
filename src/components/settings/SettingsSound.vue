@@ -20,8 +20,8 @@
 <script setup lang="ts">
 import SettingsGroup from "@components/settings/SettingsGroup.vue";
 import SettingsRow from "@components/settings/SettingsRow.vue";
+import { playAudio } from "@services/audio";
 import { useSettings } from "@stores/useSettings";
-import { playAudio } from "@utilities/audio";
 import { nextTick } from "vue";
 import { Slider } from "@/components/ui/slider";
 

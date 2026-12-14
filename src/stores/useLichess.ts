@@ -1,4 +1,4 @@
-import { useSetting } from "@composables/useSetting";
+import { useDatabaseSetting } from "@composables/useDatabaseSetting";
 import { client, explorerClient, getMyProfile, obtainAccessToken, revokeAccessToken } from "@flys1ck/lichess-client";
 import { onOpenUrl } from "@tauri-apps/plugin-deep-link";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -30,8 +30,8 @@ let token: Ref<string>;
 let username: Ref<string>;
 
 export async function initLichessStore() {
-  token = await useSetting("lichessToken", "");
-  username = await useSetting("lichessUsername", "");
+  token = await useDatabaseSetting("lichessToken", "");
+  username = await useDatabaseSetting("lichessUsername", "");
   if (token.value) {
     client.setConfig({ auth: token.value });
     explorerClient.setConfig({ auth: token.value });

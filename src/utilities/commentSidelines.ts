@@ -1,5 +1,4 @@
-import type { PositionNode } from "@composables/useGameTree";
-import type { CommentMove, CommentSegment } from "@utilities/comment";
+import type { CommentMove, CommentSegment, PositionNode } from "@utilities/gameTree";
 import { toChessMove } from "@utilities/move";
 import { Chess } from "chessops/chess";
 import { makeFen, parseFen } from "chessops/fen";

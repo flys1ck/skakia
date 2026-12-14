@@ -26,7 +26,7 @@
 <script setup lang="ts">
 import { navigationItems } from "@data/navigationItems";
 import { BookOpen, FileUp } from "@lucide/vue";
-import { db, selectFirst } from "@services/database";
+import { loadFirstLineOfStudy, loadStudy } from "@services/studies";
 import { useBreadcrumbs } from "@stores/useBreadcrumbs";
 import { useStudyImport } from "@stores/useStudyImport";
 import { computed, ref, watch } from "vue";
@@ -47,17 +47,7 @@ watch(
     let isStale = false;
     onCleanup(() => (isStale = true));
     isEmpty.value = false;
-    const studyQuery = db.selectFrom("studies").select(["id", "name"]).where("id", "=", Number(studyId)).compile();
-    const firstLineQuery = db
-      .selectFrom("lines")
-      .innerJoin("chapters", "chapters.id", "lines.chapter")
-      .select(["lines.id", "lines.chapter"])
-      .where("chapters.study", "=", Number(studyId))
-      .orderBy("chapters.id")
-      .orderBy("lines.id")
-      .limit(1)
-      .compile();
-    const [study, firstLine] = await Promise.all([selectFirst(studyQuery), selectFirst(firstLineQuery)]);
+    const [study, firstLine] = await Promise.all([loadStudy(Number(studyId)), loadFirstLineOfStudy(Number(studyId))]);
     if (isStale) return;
 
     setBreadcrumbs([navigationItems.studies, { name: study?.name ?? "", to: `/studies/${studyId}` }]);

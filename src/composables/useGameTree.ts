@@ -1,42 +1,12 @@
-import { Key, Piece } from "@lichess-org/chessground/types";
-import { type PositionAnnotations, parseAnnotations } from "@utilities/annotations";
-import type { CommentSegment } from "@utilities/comment";
+import { parseAnnotations } from "@utilities/annotations";
 import { linkCommentMoves } from "@utilities/commentSidelines";
+import type { ChessMove, CommentSegment, PositionAnnotations, PositionNode } from "@utilities/gameTree";
 import { toChessMove } from "@utilities/move";
 import { NormalMove, Position, opposite } from "chessops";
 import { makeFen, parseFen } from "chessops/fen";
 import { ChildNode, PgnNodeData, parsePgn, startingPosition } from "chessops/pgn";
 import { parseSan } from "chessops/san";
 import { computed, ref } from "vue";
-
-export interface ChessMove {
-  source: Key;
-  destination: Key;
-  san: string;
-  piece: Piece;
-  isCheck: boolean;
-  isCapture: boolean;
-  annotations?: number[];
-}
-
-// a node describes a position
-export interface PositionNode extends PositionAnnotations {
-  // unique id
-  id: string;
-  fen: string;
-  // amount of half moves played
-  ply: number;
-  // move is undefined, in the starting position
-  move?: ChessMove;
-  nextPosition?: PositionNode;
-  // last played move before current fen position was reached
-  previousPosition?: PositionNode;
-  variations: PositionNode[];
-  // only available on variations
-  startingComment?: CommentSegment[];
-  // the position is only reachable from the text of a comment, the tree has no entry for it
-  isInComment?: boolean;
-}
 
 interface AddMoveOptions extends PositionAnnotations {
   move?: ChessMove;

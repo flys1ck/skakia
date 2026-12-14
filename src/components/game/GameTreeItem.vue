@@ -83,10 +83,10 @@
 </template>
 
 <script setup lang="ts">
-import GameTreeComment from "@components/sidebar/GameTreeComment.vue";
-import GameTreeVariationItem from "@components/sidebar/GameTreeVariationItem.vue";
-import StudyExitRow from "@components/sidebar/StudyExitRow.vue";
-import { PositionNode } from "@composables/useGameTree";
+import GameTreeComment from "@components/game/GameTreeComment.vue";
+import GameTreeVariationItem from "@components/game/GameTreeVariationItem.vue";
+import StudyExitRow from "@components/game/StudyExitRow.vue";
+import type { PositionNode } from "@utilities/gameTree";
 import { formatAnnotations, getMoveQuality } from "@utilities/move";
 import type { StudyExit } from "@utilities/studiedMoves";
 import { computed } from "vue";

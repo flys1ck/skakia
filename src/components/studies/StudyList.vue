@@ -38,7 +38,7 @@
         <DialogClose as-child>
           <Button variant="outline">Cancel</Button>
         </DialogClose>
-        <Button variant="destructive" @click="deleteStudy">Delete study</Button>
+        <Button variant="destructive" @click="confirmDeletion">Delete study</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>
@@ -48,12 +48,10 @@
 import StudyCard from "@components/studies/StudyCard.vue";
 import StudyImportProgress from "@components/studies/StudyImportProgress.vue";
 import { SearchX } from "@lucide/vue";
-import { db, execute, select } from "@services/database";
-import { loadStudyAuthors } from "@services/studyAuthors";
+import { type StudySummary, deleteStudy, loadStudies } from "@services/studies";
 import { useStudyImport } from "@stores/useStudyImport";
 import { formatAuthor } from "@utilities/studyAuthors";
 import { assignCollectorNumbers, assignCoverStyles } from "@utilities/studyCover";
-import { sql } from "kysely";
 import { computed, ref, watch } from "vue";
 import { toast } from "vue-sonner";
 import { Button } from "@/components/ui/button";
@@ -68,46 +66,9 @@ import {
 } from "@/components/ui/dialog";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
-import { StudySummary } from "@/types";
 import StudiesEmptyState from "./StudiesEmptyState.vue";
 
 const props = defineProps<{ search: string }>();
-
-const query = db
-  .selectFrom("studies")
-  .leftJoin("chapters", "chapters.study", "studies.id")
-  .leftJoin("lines", "lines.chapter", "chapters.id")
-  .select(({ fn }) => [
-    "studies.id",
-    "studies.name",
-    fn.count<number>("chapters.id").distinct().as("chapter_count"),
-    fn.count<number>("lines.id").as("line_count"),
-    sql<number>`count(case when lines.orientation = 'white' then 1 end)`.as("white_line_count"),
-    sql<number>`count(case when lines.orientation = 'black' then 1 end)`.as("black_line_count"),
-  ])
-  .groupBy("studies.id")
-  .orderBy("studies.created_at")
-  .orderBy("studies.id")
-  .compile();
-
-function getStudySide(whiteLines: number, blackLines: number): StudySummary["side"] {
-  if (whiteLines && blackLines) return "both";
-  if (whiteLines) return "white";
-  if (blackLines) return "black";
-  return undefined;
-}
-
-async function loadStudies(): Promise<StudySummary[]> {
-  const [rows, authorsByStudy] = await Promise.all([select(query), loadStudyAuthors()]);
-  return rows.map((row) => ({
-    id: row.id,
-    name: row.name,
-    authors: authorsByStudy.get(row.id) ?? [],
-    chapterCount: row.chapter_count,
-    lineCount: row.line_count,
-    side: getStudySide(row.white_line_count, row.black_line_count),
-  }));
-}
 
 const studies = ref(await loadStudies());
 // Worked out from all studies, not only the ones the search shows, so a card keeps its color and number while searching.
@@ -135,11 +96,11 @@ watch(
 
 const studyToDelete = ref<StudySummary>();
 
-async function deleteStudy() {
+async function confirmDeletion() {
   if (!studyToDelete.value) return;
   const { id, name } = studyToDelete.value;
   try {
-    await execute(db.deleteFrom("studies").where("id", "=", id).compile());
+    await deleteStudy(id);
     studies.value = studies.value.filter((study) => study.id !== id);
     toast.success(`Study ${name} deleted`);
   } catch {

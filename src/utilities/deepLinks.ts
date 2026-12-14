@@ -1,6 +1,3 @@
-import { getCurrent, onOpenUrl } from "@tauri-apps/plugin-deep-link";
-import type { Router } from "vue-router";
-
 export function parseOAuthCallback(url: string): URLSearchParams | null {
   try {
     const parsed = new URL(url);
@@ -31,18 +28,4 @@ export function parseAppDeepLink(url: string): string | null {
   } catch {
     return null;
   }
-}
-
-export async function initDeepLinks(router: Router): Promise<void> {
-  const navigate = async (urls: string[]) => {
-    const path = parseAppDeepLink(urls[0]);
-    if (!path) return;
-
-    await router.push(path);
-  };
-
-  const urls = await getCurrent();
-  if (urls?.length) await navigate(urls);
-
-  await onOpenUrl(navigate);
 }
