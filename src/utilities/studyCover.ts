@@ -33,6 +33,7 @@ export function coverColors(hue: number) {
     tint: `oklch(0.8 0.07 ${hue})`,
     ink: `oklch(0.6 0.07 ${hue})`,
     strongInk: `oklch(0.42 0.07 ${hue})`,
+    chart: `oklch(0.65 0.12 ${hue})`,
   };
 }
 

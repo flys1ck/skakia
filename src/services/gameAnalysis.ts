@@ -113,3 +113,7 @@ export async function saveGameAnalysis({ source, gameId }: GameReference, { engi
     .compile();
   await execute(query);
 }
+
+export async function deleteGameAnalyses() {
+  await execute(db.deleteFrom("game_analyses").compile());
+}

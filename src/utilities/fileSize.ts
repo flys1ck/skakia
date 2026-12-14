@@ -17,3 +17,10 @@ export function formatFileSize(bytes: number) {
 
   return `${(bytes / GIGABYTE).toFixed(1)} GB`;
 }
+
+export function formatApproximateFileSize(bytes: number) {
+  if (bytes < MEGABYTE) return "less than 1 MB";
+
+  const megabytes = Math.round(bytes / MEGABYTE);
+  return megabytes < 1024 ? `about ${megabytes} MB` : `about ${(bytes / GIGABYTE).toFixed(1)} GB`;
+}
