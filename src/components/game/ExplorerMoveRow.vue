@@ -1,10 +1,8 @@
 <template>
-  <!-- TODO: shapes are not refreshing when there is no pointer movement -->
   <button
     class="hover:bg-muted flex w-full items-center gap-3 px-4 py-1 text-left text-sm"
+    :data-preview-move="`${orig}${dest}`"
     @click="play"
-    @pointermove="() => game.setAutoShapes([{ brush: 'paleTeal', orig, dest }], 'temporary')"
-    @pointerleave="() => game.setAutoShapes([], 'temporary')"
   >
     <slot />
   </button>
