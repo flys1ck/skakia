@@ -15,7 +15,7 @@
     >
       <DialogHeader class="border-b px-6 py-4">
         <DialogTitle>Settings</DialogTitle>
-        <DialogDescription class="sr-only">Integrations, board, sound, storage and credits.</DialogDescription>
+        <DialogDescription class="sr-only">Integrations, board, sound, storage, updates and credits.</DialogDescription>
       </DialogHeader>
       <TabsRoot v-model="settingsDialog.section" orientation="vertical" class="flex min-h-0 flex-1">
         <TabsList aria-label="Settings sections" class="flex w-56 shrink-0 flex-col overflow-y-auto border-r py-4">
@@ -23,11 +23,15 @@
             v-for="section in SECTIONS"
             :key="section.value"
             :value="section.value"
-            :class="{ 'mt-auto': section.value === 'credits' }"
+            :class="{ 'mt-auto': section.value === 'about' }"
             class="text-foreground/80 hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 data-[state=active]:bg-foreground/10 data-[state=active]:text-foreground flex w-full items-center gap-2.5 px-5 py-2 text-left text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset [&_svg]:size-4 [&_svg]:shrink-0"
           >
             <Component :is="section.icon" />
             {{ section.label }}
+            <template v-if="section.value === 'about' && appUpdate.isReady">
+              <span class="bg-primary ml-auto size-2 rounded-full" />
+              <span class="sr-only">(update available)</span>
+            </template>
           </TabsTrigger>
         </TabsList>
         <TabsContent
@@ -47,12 +51,13 @@
 </template>
 
 <script setup lang="ts">
+import SettingsAbout from "@components/settings/SettingsAbout.vue";
 import SettingsBoard from "@components/settings/SettingsBoard.vue";
-import SettingsCredits from "@components/settings/SettingsCredits.vue";
 import SettingsIntegrations from "@components/settings/SettingsIntegrations.vue";
 import SettingsSound from "@components/settings/SettingsSound.vue";
 import SettingsStorage from "@components/settings/SettingsStorage.vue";
-import { Blocks, Grid2x2, HardDrive, Heart, Volume2 } from "@lucide/vue";
+import { Blocks, Grid2x2, HardDrive, Info, Volume2 } from "@lucide/vue";
+import { useAppUpdate } from "@stores/useAppUpdate";
 import { type SettingsSection, useSettingsDialog } from "@stores/useSettingsDialog";
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from "reka-ui";
 import type { Component } from "vue";
@@ -92,12 +97,13 @@ const SECTIONS: SectionDefinition[] = [
     component: SettingsStorage,
   },
   {
-    value: "credits",
-    label: "Credits",
-    icon: Heart,
-    component: SettingsCredits,
+    value: "about",
+    label: "About",
+    icon: Info,
+    component: SettingsAbout,
   },
 ];
 
+const appUpdate = useAppUpdate();
 const settingsDialog = useSettingsDialog();
 </script>

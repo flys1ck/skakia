@@ -36,6 +36,9 @@
           "url": "https://skakia.com/*"
         },
         {
+          "url": "https://github.com/flys1ck/skakia/releases/*"
+        },
+        {
           "url": "https://chromewebstore.google.com/detail/skakia/*"
         },
         {
@@ -68,7 +71,6 @@
       ]
     },
     "deep-link:default",
-    "dialog:allow-confirm",
     {
       "identifier": "http:default",
       "allow": [

@@ -25,10 +25,17 @@
           :class="itemClass"
           :data-active="settingsDialog.isOpen || undefined"
           :aria-keyshortcuts="isMac ? 'Meta+,' : 'Control+,'"
-          @click="settingsDialog.open()"
+          @click="openSettings"
         >
-          <Settings />
+          <span class="relative">
+            <Settings />
+            <span
+              v-if="appUpdate.isReady"
+              class="bg-primary absolute -top-0.5 -right-1 size-2 rounded-full ring-2 ring-white/85"
+            />
+          </span>
           Settings
+          <span v-if="appUpdate.isReady" class="sr-only">(update available)</span>
         </button>
       </TooltipTrigger>
       <TooltipContent side="right">
@@ -42,6 +49,7 @@
 <script setup lang="ts">
 import { type NavigationItem, navigationItems } from "@data/navigationItems";
 import { Settings } from "@lucide/vue";
+import { useAppUpdate } from "@stores/useAppUpdate";
 import { useSettingsDialog } from "@stores/useSettingsDialog";
 import { onKeyStroke } from "@vueuse/core";
 import { useRoute } from "vue-router";
@@ -53,12 +61,17 @@ const itemClass =
 
 const mainNavigationItems = [navigationItems.analysis, navigationItems.studies, navigationItems.games];
 
+const appUpdate = useAppUpdate();
 const settingsDialog = useSettingsDialog();
+function openSettings() {
+  settingsDialog.open(appUpdate.isReady ? "about" : undefined);
+}
+
 const isMac = document.documentElement.dataset.platform === "macos";
 onKeyStroke(",", (event) => {
   if (!(isMac ? event.metaKey : event.ctrlKey)) return;
   event.preventDefault();
-  settingsDialog.open();
+  openSettings();
 });
 
 const route = useRoute();
