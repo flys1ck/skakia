@@ -4,10 +4,11 @@
     <button
       v-if="lineNode.move"
       :data-node-id="lineNode.id"
-      class="text-primary relative inline-flex gap-0.5 rounded-sm border px-px"
-      :class="
-        lineNode.id === activeNodeId ? 'border-foreground/25 bg-foreground/10' : 'hover:bg-muted border-transparent'
-      "
+      class="relative inline-flex gap-0.5 rounded-sm border px-px font-medium"
+      :class="[
+        getMoveQuality(lineNode.move.annotations)?.textClass ?? 'text-foreground',
+        lineNode.id === activeNodeId ? 'border-foreground/25 bg-foreground/10' : 'hover:bg-muted border-transparent',
+      ]"
       @click="$emit('nodeselect', lineNode)"
     >
       <span v-if="moveNumberLabel">{{ moveNumberLabel }}</span>
@@ -53,7 +54,7 @@
 
 <script setup lang="ts">
 import { PositionNode } from "@composables/useGameTree";
-import { formatAnnotations } from "@utilities/move";
+import { formatAnnotations, getMoveQuality } from "@utilities/move";
 import { computed } from "vue";
 
 const props = withDefaults(

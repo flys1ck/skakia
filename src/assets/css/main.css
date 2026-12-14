@@ -65,6 +65,12 @@
   --color-chart-1: var(--chart-1);
   --color-studied: var(--studied);
   --color-studied-foreground: var(--studied-foreground);
+  --color-move-brilliant: var(--move-brilliant);
+  --color-move-good: var(--move-good);
+  --color-move-interesting: var(--move-interesting);
+  --color-move-dubious: var(--move-dubious);
+  --color-move-mistake: var(--move-mistake);
+  --color-move-blunder: var(--move-blunder);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -110,6 +116,12 @@
   --ring: oklch(0.708 0.02 50);
   --studied: oklch(0.82 0.08 185);
   --studied-foreground: oklch(0.48 0.08 190);
+  --move-brilliant: var(--color-emerald-600);
+  --move-good: var(--color-teal-500);
+  --move-interesting: var(--color-fuchsia-700);
+  --move-dubious: var(--color-sky-600);
+  --move-mistake: oklch(0.7 0.143 90);
+  --move-blunder: var(--color-red-700);
   --chart-1: oklch(0.81 0.117 11.638);
   --chart-2: oklch(0.712 0.194 13.428);
   --chart-3: oklch(0.586 0.253 17.585);
@@ -151,6 +163,12 @@
   --ring: oklch(0.556 0.015 326);
   --studied: oklch(0.72 0.09 190);
   --studied-foreground: oklch(0.8 0.09 188);
+  --move-brilliant: var(--color-emerald-500);
+  --move-good: var(--color-teal-400);
+  --move-interesting: var(--color-fuchsia-400);
+  --move-dubious: var(--color-sky-400);
+  --move-mistake: oklch(0.78 0.159 90);
+  --move-blunder: var(--color-red-400);
   --chart-1: oklch(0.81 0.117 11.638);
   --chart-2: oklch(0.712 0.194 13.428);
   --chart-3: oklch(0.586 0.253 17.585);

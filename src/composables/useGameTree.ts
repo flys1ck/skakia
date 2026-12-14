@@ -1,5 +1,5 @@
 import { Key, Piece } from "@lichess-org/chessground/types";
-import { formatComment } from "@utilities/comment";
+import { type PositionAnnotations, parseAnnotations } from "@utilities/annotations";
 import { NormalMove, Position, makeSquare, opposite } from "chessops";
 import { makeFen, parseFen } from "chessops/fen";
 import { ChildNode, PgnNodeData, parsePgn, startingPosition } from "chessops/pgn";
@@ -17,7 +17,7 @@ export interface ChessMove {
 }
 
 // a node describes a position
-export interface PositionNode {
+export interface PositionNode extends PositionAnnotations {
   // unique id
   id: string;
   fen: string;
@@ -29,15 +29,12 @@ export interface PositionNode {
   // last played move before current fen position was reached
   previousPosition?: PositionNode;
   variations: PositionNode[];
-  // extras
-  comment?: string;
   // only available on variations
   startingComment?: string;
 }
 
-interface AddMoveOptions {
+interface AddMoveOptions extends PositionAnnotations {
   move?: ChessMove;
-  comment?: string;
   startingComment?: string;
 }
 
@@ -59,13 +56,11 @@ export function useGameTree() {
     }
 
     const newNode: PositionNode = {
+      ...options,
       id: crypto.randomUUID(),
       fen,
       ply: parent ? parent.ply + 1 : startingPly(fen),
-      move: options?.move,
       previousPosition: parent,
-      comment: options?.comment,
-      startingComment: options?.startingComment,
       variations: [],
     };
 
@@ -93,7 +88,7 @@ export function useGameTree() {
 
     const game = games[0];
     const pos = startingPosition(game.headers).unwrap();
-    const rootNode = addNode(makeFen(pos.toSetup()), { comment: formatComment(game.comments?.join("") ?? "") });
+    const rootNode = addNode(makeFen(pos.toSetup()), parseAnnotations(game.comments));
 
     const parseChild = (
       parent: PositionNode,
@@ -116,6 +111,10 @@ export function useGameTree() {
         position.play(move);
       }
 
+      // written before the move, so its shapes belong to the position the move is played from
+      const { comment: startingComment, shapes: startingShapes } = parseAnnotations(child.data.startingComments);
+      if (startingShapes) parent.shapes = [...(parent.shapes ?? []), ...startingShapes];
+
       setActiveNode(parent);
       const node = addNode(makeFen(position.toSetup()), {
         move: {
@@ -127,8 +126,8 @@ export function useGameTree() {
           piece: { role, color, promoted: !!move.promotion },
           annotations: child.data.nags,
         },
-        comment: child.data.comments && formatComment(child.data.comments.join("")),
-        startingComment: child.data.startingComments && formatComment(child.data.startingComments.join("")),
+        ...parseAnnotations(child.data.comments),
+        startingComment,
       });
 
       child.children.forEach((grandchild) => parseChild(node, grandchild, position.clone(), move));

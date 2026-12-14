@@ -3,6 +3,7 @@ import { ChessMove, PositionNode, useGameTree } from "@composables/useGameTree";
 import { DrawShape } from "@lichess-org/chessground/draw";
 import { Color, Key, Piece } from "@lichess-org/chessground/types";
 import { key2pos } from "@lichess-org/chessground/util";
+import { getMoveBadge } from "@utilities/annotations";
 import { playAudio } from "@utilities/audio";
 import { getPositionKey, isPromotion } from "@utilities/move";
 import type { LineMove } from "@utilities/moves";
@@ -53,6 +54,7 @@ export function useGame() {
       onMove: processMove,
     });
     orientation.value = board.getOrientation();
+    drawShapes();
   }
 
   function resetBoard() {
@@ -67,6 +69,7 @@ export function useGame() {
     // TODO: check if tree reset is really necessary here
     tree.reset();
     tree.addNode(fen.value);
+    drawShapes();
   }
 
   function loadPgn(pgn: string) {
@@ -185,6 +188,7 @@ export function useGame() {
       piece: piece,
     };
     tree.addNode(fen.value, { move: nodeMove });
+    drawShapes();
   }
 
   // TODO try to do it without turn color (can be inferred by the square)
@@ -247,6 +251,7 @@ export function useGame() {
     if (node.move?.isCheck) board?.setCheck();
     fen.value = node.fen;
     tree.setActiveNode(node);
+    drawShapes();
   }
 
   function setActivePositionByKey(positionKey: string) {
@@ -277,11 +282,14 @@ export function useGame() {
       if (shapes === persistentShapes) return;
       persistentShapes = shapes;
     }
-    if (temporaryShapes.length === 0) {
-      board?.setAutoShapes(persistentShapes);
-    } else {
-      board?.setAutoShapes(temporaryShapes);
-    }
+    drawShapes();
+  }
+
+  function drawShapes() {
+    const { move, shapes: annotatedShapes = [] } = tree.activeNode.value ?? {};
+    const badge = getMoveBadge(move);
+    const shapes = [...annotatedShapes, ...persistentShapes, ...(badge ? [badge] : [])];
+    board?.setAutoShapes(temporaryShapes.length ? temporaryShapes : shapes);
   }
 
   function playLine(moves: LineMove[]) {

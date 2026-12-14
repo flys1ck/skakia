@@ -69,6 +69,23 @@ describe("useGameTree", () => {
     expect(tree.mainline.value.map((node) => node.move?.san)).toEqual([undefined, "e4", "e5", "Nf3", "Nc6"]);
   });
 
+  it("keeps the annotations of each position", () => {
+    const tree = useGameTree();
+    tree.fromPgn("{ [%csl Ge4] } 1. e4 $1 { [%cal Rd7d5] Best } ({ [%cal Gd2d4] Or } 1. d4) 1... e5 *");
+
+    const root = tree.root.value!;
+    const e4 = root.nextPosition!;
+    expect(root.shapes).toMatchObject([
+      { orig: "e4", brush: "green" },
+      { orig: "d2", dest: "d4", brush: "green" },
+    ]);
+    expect(e4.comment).toBe("Best");
+    expect(e4.shapes).toMatchObject([{ orig: "d7", dest: "d5", brush: "red" }]);
+    expect(e4.move?.annotations).toEqual([1]);
+    expect(root.variations[0].startingComment).toBe("Or");
+    expect(e4.nextPosition!.shapes).toBeUndefined();
+  });
+
   it("records the moved piece and treats mate as check", () => {
     const tree = useGameTree();
     tree.fromPgn("1. f3 e5 2. g4 Qh4# *");
