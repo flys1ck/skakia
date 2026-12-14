@@ -122,6 +122,10 @@
   --move-dubious: var(--color-sky-600);
   --move-mistake: oklch(0.7 0.143 90);
   --move-blunder: var(--color-red-700);
+  --evaluation-ground: oklch(0.925 0.011 50);
+  --evaluation-white: oklch(1 0 0);
+  --evaluation-black: oklch(0.3 0.022 322);
+  --evaluation-line: oklch(0.24 0.02 322);
   --chart-1: oklch(0.81 0.117 11.638);
   --chart-2: oklch(0.712 0.194 13.428);
   --chart-3: oklch(0.586 0.253 17.585);
@@ -174,6 +178,10 @@
   --chart-3: oklch(0.586 0.253 17.585);
   --chart-4: oklch(0.455 0.188 13.697);
   --chart-5: oklch(0.711 0.019 323.02);
+  --evaluation-ground: oklch(0.34 0.025 321);
+  --evaluation-white: oklch(0.86 0.008 50);
+  --evaluation-black: oklch(0.12 0.01 326);
+  --evaluation-line: oklch(0.985 0.003 325.6);
   --sidebar: oklch(0.212 0.019 322.12);
   --sidebar-foreground: oklch(0.985 0.003 325.6);
   --sidebar-primary: oklch(0.586 0.253 17.585);

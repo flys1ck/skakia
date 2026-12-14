@@ -3,10 +3,18 @@ import type { Game, PgnNodeData } from "chessops/pgn";
 import { getPositionKey } from "./move";
 import { type GameColor, getPlayerColor } from "./normalizer";
 
-export interface PlayedGame {
+export interface GameReference {
+  source: "lichess" | "chessdotcom";
+  gameId: string;
+}
+
+export interface PlayedGame extends GameReference {
   // undefined when the user didn't play in this game
   playerColor?: GameColor;
+  playerNames: Record<GameColor, string>;
   plyCount: number;
+  // also true for a game from a custom position, but not for Chess960
+  isStandardChess: boolean;
 }
 
 export interface StudiedMove {
@@ -21,12 +29,17 @@ export interface StudyExit {
   position: PositionNode;
 }
 
-export function describePlayedGame(game: Game<PgnNodeData>, username: string): PlayedGame {
+const STANDARD_VARIANTS = ["standard", "chess", "from position"];
+
+export function describePlayedGame(game: Game<PgnNodeData>, username: string, reference: GameReference): PlayedGame {
   const white = { name: game.headers.get("White") ?? "" };
   const black = { name: game.headers.get("Black") ?? "" };
   return {
+    ...reference,
     playerColor: getPlayerColor({ players: { white, black } }, username),
+    playerNames: { white: white.name || "White", black: black.name || "Black" },
     plyCount: [...game.moves.mainline()].length,
+    isStandardChess: STANDARD_VARIANTS.includes((game.headers.get("Variant") ?? "standard").toLowerCase()),
   };
 }
 

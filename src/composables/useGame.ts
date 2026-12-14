@@ -6,7 +6,7 @@ import { key2pos } from "@lichess-org/chessground/util";
 import { getMoveBadge } from "@utilities/annotations";
 import { playAudio } from "@utilities/audio";
 import { getPositionKey, isPromotion } from "@utilities/move";
-import type { LineMove } from "@utilities/moves";
+import { type LineMove, lineMoveToChessMove } from "@utilities/moves";
 import { Chess } from "chessops/chess";
 import { makeFen, parseFen } from "chessops/fen";
 import { makeSanAndPlay } from "chessops/san";
@@ -294,11 +294,7 @@ export function useGame() {
 
   function playLine(moves: LineMove[]) {
     let node = tree.activeNode.value;
-    for (const { san, fen: moveFen, lastMove, piece, isCheck } of moves) {
-      node = tree.addNode(moveFen, {
-        move: { source: lastMove[0], destination: lastMove[1], san, isCapture: san.includes("x"), isCheck, piece },
-      });
-    }
+    for (const move of moves) node = tree.addNode(move.fen, { move: lineMoveToChessMove(move) });
     if (!node) return;
 
     void playAudio(node.move?.isCapture ? "capture" : "move");
@@ -324,6 +320,7 @@ export function useGame() {
     playMove,
     playLine,
     setAutoShapes,
+    drawShapes,
     toPreviousMove,
     toNextMove,
     toFirstMove,

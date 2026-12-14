@@ -25,7 +25,13 @@ const chessDotCom = useChessDotCom();
 const keptGame = useStudyOrigin().takeGame(route.fullPath);
 const game = keptGame ?? useGame();
 const parsedGame = shallowRef<PgnGame<PgnNodeData>[]>();
-const playedGame = computed(() => parsedGame.value && describePlayedGame(parsedGame.value[0], chessDotCom.username));
+// The route already has the next game's ID while that game loads
+const loadedGameId = shallowRef("");
+const playedGame = computed(
+  () =>
+    parsedGame.value &&
+    describePlayedGame(parsedGame.value[0], chessDotCom.username, { source: "chessdotcom", gameId: loadedGameId.value })
+);
 const loadError = shallowRef("");
 const { setBreadcrumbs } = useBreadcrumbs();
 
@@ -38,6 +44,7 @@ async function loadGame(gameId: string, options?: { keepTree: boolean }) {
 
     if (!options?.keepTree) game.loadPgn(gameInfo.pgn);
     parsedGame.value = parsePgn(gameInfo.pgn);
+    loadedGameId.value = gameId;
     loadError.value = "";
 
     setBreadcrumbs([

@@ -1,4 +1,5 @@
 import { type Stockfish, startStockfish } from "@services/stockfish";
+import { type FormattedScore, formatScore, toWhitesView } from "@utilities/score";
 import { parseFen } from "chessops/fen";
 import {
   BestMoveCommand,
@@ -12,7 +13,7 @@ import {
   type UciMove,
   type tryParseOne,
 } from "uci-parser-ts";
-import { type Ref, onScopeDispose, ref, watch } from "vue";
+import { type Ref, computed, onScopeDispose, ref, watch } from "vue";
 
 // A time limit instead of a depth: the same depth takes a fraction of a second in an endgame and minutes in a sharp middlegame.
 export const SEARCH_TIME_MS = 10_000;
@@ -24,18 +25,23 @@ interface UseEvaluationOptions {
    */
   position: Readonly<Ref<string>>;
   lines: Readonly<Ref<number>>;
+  /**
+   * Stops the engine without turning the evaluation off, so it continues afterwards.
+   */
+  isPaused: Readonly<Ref<boolean>>;
 }
 
 interface MultiPvInfo {
   id: number;
   principleVariation: UciMove[];
   evaluatedScore: string;
-  favoredColor?: "white" | "black";
+  favoredColor?: FormattedScore["favoredColor"];
 }
 
-export function useEvaluation({ fen, position, lines }: UseEvaluationOptions) {
+export function useEvaluation({ fen, position, lines, isPaused }: UseEvaluationOptions) {
   const engineName = ref("Stockfish");
   const isEvaluationEnabled = ref(false);
+  const isRunning = computed(() => isEvaluationEnabled.value && !isPaused.value);
   const isEvaluating = ref(false);
   const searchId = ref(0);
   const currentDepth = ref(0);
@@ -48,8 +54,8 @@ export function useEvaluation({ fen, position, lines }: UseEvaluationOptions) {
   let isListening = false;
   let hasResults = false;
 
-  watch([position, isEvaluationEnabled, lines], async (_new, _old, onCleanup) => {
-    if (!isEvaluationEnabled.value) {
+  watch([position, isRunning, lines], async (_new, _old, onCleanup) => {
+    if (!isRunning.value) {
       resetResults();
       await stopEngine();
       return;
@@ -74,7 +80,7 @@ export function useEvaluation({ fen, position, lines }: UseEvaluationOptions) {
       isListening = true;
       isEvaluating.value = true;
       searchId.value += 1;
-      await search(SEARCH_TIME_MS);
+      await search({ timeMs: SEARCH_TIME_MS });
     } catch (error) {
       if (cancelled) return;
       console.error("Could not run the engine", error);
@@ -102,24 +108,12 @@ export function useEvaluation({ fen, position, lines }: UseEvaluationOptions) {
   }
 
   function getEvaluatedScore(
-    centipawns: number | undefined,
-    mate: number | undefined
+    attribute: ScoreInfoAttr | undefined
   ): Pick<MultiPvInfo, "evaluatedScore" | "favoredColor"> {
-    const isWhiteToMove = parseFen(fen.value).unwrap().turn === "white";
-    if (mate !== undefined) {
-      const score = isWhiteToMove ? mate : -mate;
-      return {
-        evaluatedScore: `${score < 0 ? "-" : ""}#${Math.abs(score)}`,
-        favoredColor: mate > 0 === isWhiteToMove ? "white" : "black",
-      };
-    }
-    if (centipawns === undefined) return { evaluatedScore: "-" };
-    const score = (isWhiteToMove ? centipawns : -centipawns) / 100;
-    if (score === 0) return { evaluatedScore: "0.00" };
-    return {
-      evaluatedScore: `${score > 0 ? "+" : ""}${score.toFixed(2)}`,
-      favoredColor: score > 0 ? "white" : "black",
-    };
+    const score = attribute && toWhitesView(attribute, parseFen(fen.value).unwrap().turn);
+    if (!score) return { evaluatedScore: "-" };
+    const { text, favoredColor } = formatScore(score);
+    return { evaluatedScore: text, favoredColor };
   }
 
   function onEngineCommand(command: NonNullable<ReturnType<typeof tryParseOne>>) {
@@ -134,8 +128,7 @@ export function useEvaluation({ fen, position, lines }: UseEvaluationOptions) {
     let _depth: number | undefined;
     let _selectiveDepth = 0;
     let _multipv: number | undefined;
-    let _centipawns: number | undefined;
-    let _mate: number | undefined;
+    let _score: ScoreInfoAttr | undefined;
     let _nodesPerSecond = 0;
     let _principleVariation: UciMove[] = [];
 
@@ -143,10 +136,8 @@ export function useEvaluation({ fen, position, lines }: UseEvaluationOptions) {
       if (attribute instanceof DepthInfoAttr) _depth = attribute.depth;
       else if (attribute instanceof SelectiveDepthInfoAttr) _selectiveDepth = attribute.depth;
       else if (attribute instanceof MultiPrincipalVariationInfoAttr) _multipv = attribute.multiPv;
-      else if (attribute instanceof ScoreInfoAttr) {
-        _centipawns = attribute.centipawn;
-        _mate = attribute.mate;
-      } else if (attribute instanceof NpsInfoAttr) _nodesPerSecond = attribute.nps;
+      else if (attribute instanceof ScoreInfoAttr) _score = attribute;
+      else if (attribute instanceof NpsInfoAttr) _nodesPerSecond = attribute.nps;
       else if (attribute instanceof PrincipalVariationInfoAttr) _principleVariation = attribute.moves;
     }
 
@@ -163,7 +154,7 @@ export function useEvaluation({ fen, position, lines }: UseEvaluationOptions) {
 
     const id = _multipv - 1;
     const otherLines = hasResults ? multiPvInfo.value.filter((info) => info.id !== id) : [];
-    const line = { id, principleVariation: _principleVariation, ...getEvaluatedScore(_centipawns, _mate) };
+    const line = { id, principleVariation: _principleVariation, ...getEvaluatedScore(_score) };
     multiPvInfo.value = [...otherLines, line].sort((a, b) => a.id - b.id);
     hasResults = true;
   }
@@ -176,6 +167,7 @@ export function useEvaluation({ fen, position, lines }: UseEvaluationOptions) {
   return {
     engineName,
     isEvaluationEnabled,
+    isRunning,
     isEvaluating,
     searchId,
     currentDepth,

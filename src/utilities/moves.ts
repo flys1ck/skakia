@@ -1,3 +1,4 @@
+import type { ChessMove } from "@composables/useGameTree";
 import type { Key, Piece } from "@lichess-org/chessground/types";
 import type { Rules } from "chessops";
 import { Chess } from "chessops/chess";
@@ -43,6 +44,10 @@ export function getLineMoves(uciMoves: UciMove[], fen: string): LineMove[] {
     });
   }
   return lineMoves;
+}
+
+export function lineMoveToChessMove({ san, lastMove, piece, isCheck }: LineMove): ChessMove {
+  return { source: lastMove[0], destination: lastMove[1], san, isCapture: san.includes("x"), isCheck, piece };
 }
 
 /**

@@ -5,17 +5,27 @@
       <div class="flex items-center gap-3 p-2">
         <span
           class="w-14 shrink-0 text-center text-base font-semibold tabular-nums"
-          :class="{ 'text-muted-foreground': !isEvaluationEnabled }"
+          :class="{ 'text-muted-foreground': !isRunning && !savedEvaluation }"
         >
-          {{ bestLine?.evaluatedScore ?? (isEvaluating ? "…" : "–") }}
+          {{ bestLine?.evaluatedScore ?? (isEvaluating ? "…" : (savedEvaluation?.score ?? "–")) }}
         </span>
         <div class="flex min-w-0 grow flex-col">
-          <span class="text-muted-foreground truncate text-xs font-medium">{{ engineName }}</span>
-          <span v-if="isEvaluationEnabled" class="flex gap-3 text-xs tabular-nums">
+          <span class="text-muted-foreground truncate text-xs font-medium">{{
+            isRunning ? engineName : (savedEvaluation?.engine ?? engineName)
+          }}</span>
+          <span v-if="isRunning" class="flex gap-3 text-xs tabular-nums">
             <span><span class="text-muted-foreground">Depth</span> {{ depth }}</span>
             <span>{{ NODES_FORMAT.format(nodesPerSecond) }} <span class="text-muted-foreground">n/s</span></span>
           </span>
-          <span v-else class="text-muted-foreground text-xs">Turn on to analyze this position</span>
+          <span v-else-if="savedEvaluation && !isPaused" class="flex gap-3 text-xs tabular-nums">
+            <span v-if="savedEvaluation.depth">
+              <span class="text-muted-foreground">Depth</span> {{ savedEvaluation.depth }}
+            </span>
+            <span class="text-muted-foreground truncate">Saved analysis</span>
+          </span>
+          <span v-else class="text-muted-foreground truncate text-xs">
+            {{ isPaused ? "Paused while a game is analyzed" : "Turn on to analyze this position" }}
+          </span>
         </div>
         <Tooltip>
           <TooltipTrigger as-child>
@@ -25,9 +35,14 @@
           </TooltipTrigger>
           <TooltipContent>Engine settings</TooltipContent>
         </Tooltip>
-        <Switch v-model="isEvaluationEnabled" aria-label="Toggle engine evaluation" />
+        <Switch
+          :model-value="isRunning"
+          :disabled="isPaused"
+          aria-label="Toggle engine evaluation"
+          @update:model-value="isEvaluationEnabled = $event"
+        />
       </div>
-      <div class="flex h-1 flex-col" :class="isEvaluationEnabled ? 'bg-primary/15' : 'bg-transparent'">
+      <div class="flex h-1 flex-col" :class="isRunning ? 'bg-primary/15' : 'bg-transparent'">
         <span
           v-if="isEvaluating || lines.length"
           :key="searchId"
@@ -37,16 +52,14 @@
         ></span>
       </div>
       <!-- One tooltip for all moves, anchored to the hovered line so it never covers the other lines -->
-      <Tooltip v-if="isEvaluationEnabled && lines.length" :open="!!previewedMove">
+      <Tooltip v-if="isRunning && lines.length" :open="!!previewedMove">
         <TooltipTrigger as-child :reference="hoveredMove?.row">
           <ol class="divide-y border-t" @pointerleave="hoveredMove = undefined">
             <li v-for="line in lines" :key="line.id" class="flex items-center gap-3 px-2 py-1 text-sm">
-              <span
-                class="ring-foreground/10 w-14 shrink-0 rounded-sm py-px text-center text-xs font-semibold tabular-nums ring-1"
-                :class="SCORE_COLORS[line.favoredColor ?? 'even']"
-              >
-                {{ line.evaluatedScore }}
-              </span>
+              <EvaluationScore
+                class="w-14 px-0"
+                :score="{ text: line.evaluatedScore, favoredColor: line.favoredColor }"
+              />
               <BaseOverflowFade class="-ml-0.5 min-w-0">
                 <button
                   v-for="(move, index) in line.moves"
@@ -88,9 +101,11 @@
 import BaseOverflowFade from "@components/base/BaseOverflowFade.vue";
 import BaseSliderField from "@components/base/BaseSliderField.vue";
 import GameBoardThumbnail from "@components/games/GameBoardThumbnail.vue";
+import EvaluationScore from "@components/sidebar/EvaluationScore.vue";
 import { SEARCH_TIME_MS, useEvaluation } from "@composables/useEvaluation";
 import { Key } from "@lichess-org/chessground/types";
 import { Settings2 } from "@lucide/vue";
+import { useGameAnalysisJob } from "@stores/useGameAnalysisJob";
 import { useSettings } from "@stores/useSettings";
 import { type LineMove, getLineMoves } from "@utilities/moves";
 import { storeToRefs } from "pinia";
@@ -101,11 +116,6 @@ import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/compon
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-const SCORE_COLORS = {
-  white: "bg-white text-neutral-900",
-  black: "bg-neutral-900 text-white",
-  even: "bg-muted text-foreground",
-};
 const NODES_FORMAT = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
 
 const props = defineProps<{
@@ -115,6 +125,10 @@ const props = defineProps<{
    */
   enginePosition: string;
   orientation: "white" | "black";
+  /**
+   * Shown while the engine is off.
+   */
+  savedEvaluation?: { score: string; engine: string; depth?: number };
 }>();
 const emit = defineEmits<{
   "update:bestmoves": [moves: { score: string; from: Key; to: Key }[]];
@@ -122,10 +136,13 @@ const emit = defineEmits<{
 }>();
 
 const { engineLines } = storeToRefs(useSettings());
+const { job } = storeToRefs(useGameAnalysisJob());
+const isPaused = computed(() => job.value !== undefined);
 
 const {
   engineName,
   isEvaluationEnabled,
+  isRunning,
   isEvaluating,
   searchId,
   currentDepth: depth,
@@ -135,6 +152,7 @@ const {
   fen: toRef(() => props.fen),
   position: toRef(() => props.enginePosition),
   lines: computed(() => engineLines.value[0]),
+  isPaused,
 });
 
 const lines = computed(() =>
@@ -155,7 +173,7 @@ watch(multiPvInfo, () => {
 const hoveredMove = ref<{ lineId: number; index: number; row?: HTMLElement }>();
 const previewedMove = computed(() => {
   const hovered = hoveredMove.value;
-  if (!isEvaluationEnabled.value || !hovered) return undefined;
+  if (!isRunning.value || !hovered) return undefined;
   return lines.value.find(({ id }) => id === hovered.lineId)?.moves[hovered.index];
 });
 // Keeps the board in the tooltip while it fades out
