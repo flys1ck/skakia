@@ -1,6 +1,6 @@
-import { type PositionNode, useGameTree } from "@composables/useGameTree";
+import { useGameTree } from "@composables/useGameTree";
 import { describe, expect, it } from "vitest";
-import type { CommentMove, CommentSegment } from "./comment";
+import type { CommentMove, CommentSegment, PositionNode } from "./gameTree";
 
 const CARO_KANN = "1. e4 c6 2. d4 d5 3. e5 Bf5 4. Nf3 e6 5. Be2";
 

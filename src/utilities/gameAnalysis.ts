@@ -1,4 +1,4 @@
-import type { ChessMove } from "@composables/useGameTree";
+import type { ChessMove } from "@utilities/gameTree";
 import { type LineMove, getLineMoves } from "@utilities/moves";
 import type { GameColor } from "@utilities/normalizer";
 import type { Score } from "@utilities/score";

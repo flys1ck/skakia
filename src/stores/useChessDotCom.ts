@@ -1,8 +1,8 @@
-import { useSetting } from "@composables/useSetting";
+import { useDatabaseSetting } from "@composables/useDatabaseSetting";
 import { ChessDotComClient } from "@services/chessdotcom";
 import { defineStore } from "pinia";
 
-const username = await useSetting("chessdotcomUsername", "");
+const username = await useDatabaseSetting("chessdotcomUsername", "");
 export const useChessDotCom = defineStore("chessDotCom", () => {
   const client = ChessDotComClient();
 

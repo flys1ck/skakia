@@ -100,8 +100,8 @@
 <script setup lang="ts">
 import BaseOverflowFade from "@components/base/BaseOverflowFade.vue";
 import BaseSliderField from "@components/base/BaseSliderField.vue";
+import EvaluationScore from "@components/game/EvaluationScore.vue";
 import GameBoardThumbnail from "@components/games/GameBoardThumbnail.vue";
-import EvaluationScore from "@components/sidebar/EvaluationScore.vue";
 import { SEARCH_TIME_MS, useEvaluation } from "@composables/useEvaluation";
 import { Key } from "@lichess-org/chessground/types";
 import { Settings2 } from "@lucide/vue";

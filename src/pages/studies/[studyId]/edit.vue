@@ -36,7 +36,7 @@
         positions.
       </template>
       <template #form>
-        <form class="flex items-start" @submit.prevent="deleteStudy">
+        <form class="flex items-start" @submit.prevent="onDelete">
           <Button type="submit" variant="destructive">Yes, delete this study</Button>
         </form>
       </template>
@@ -50,8 +50,8 @@ import BaseSettingsSection from "@components/base/BaseSettingsSection.vue";
 import StudyAuthorsField from "@components/studies/StudyAuthorsField.vue";
 import { useFieldError } from "@composables/useFieldError";
 import { navigationItems } from "@data/navigationItems";
-import { db, execute, selectFirst } from "@services/database";
-import { loadStudyAuthors, saveStudyAuthors } from "@services/studyAuthors";
+import { type EditableStudy, deleteStudy, isStudyNameTaken, loadStudy, updateStudy } from "@services/studies";
+import { loadStudyAuthors } from "@services/studyAuthors";
 import { useBreadcrumbs } from "@stores/useBreadcrumbs";
 import { cleanAuthors } from "@utilities/studyAuthors";
 import { reactive, useTemplateRef } from "vue";
@@ -61,14 +61,12 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
-import { EditableStudy } from "@/types";
 
 const router = useRouter();
 const route = useRoute("/studies/[studyId]/edit");
 
 const studyId = Number(route.params.studyId);
-const query = db.selectFrom("studies").selectAll().where("id", "=", studyId).compile();
-const [study, authorsByStudy] = await Promise.all([selectFirst(query), loadStudyAuthors(studyId)]);
+const [study, authorsByStudy] = await Promise.all([loadStudy(studyId), loadStudyAuthors(studyId)]);
 const studyFormData = reactive<EditableStudy>({
   name: study.name,
   authors: authorsByStudy.get(studyId) ?? [],
@@ -85,14 +83,11 @@ async function onSubmit() {
   const authors = cleanAuthors(studyFormData.authors);
 
   try {
-    const existingStudy = await selectFirst(
-      db.selectFrom("studies").select("id").where("name", "=", name).where("id", "!=", studyId).compile()
-    );
-    setNameError(existingStudy ? "A study with this name already exists" : undefined);
+    const isNameTaken = await isStudyNameTaken(name, studyId);
+    setNameError(isNameTaken ? "A study with this name already exists" : undefined);
     if (nameError.value) return;
 
-    await execute(db.updateTable("studies").set({ name }).where("id", "=", studyId).compile());
-    await saveStudyAuthors(studyId, authors);
+    await updateStudy(studyId, { name, authors });
     studyFormData.authors = authors;
     toast.success("Study updated");
   } catch {
@@ -102,9 +97,8 @@ async function onSubmit() {
   }
 }
 
-async function deleteStudy() {
-  const query = db.deleteFrom("studies").where("id", "=", studyId).compile();
-  await execute(query);
+async function onDelete() {
+  await deleteStudy(studyId);
   toast.success(`Study ${study.name} deleted`);
   router.push("/studies");
 }

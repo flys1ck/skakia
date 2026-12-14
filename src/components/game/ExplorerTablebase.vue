@@ -34,9 +34,9 @@
 </template>
 
 <script setup lang="ts">
-import ExplorerMoveRow from "@components/sidebar/ExplorerMoveRow.vue";
-import ExplorerSection from "@components/sidebar/ExplorerSection.vue";
-import TablebaseExplainer from "@components/sidebar/TablebaseExplainer.vue";
+import ExplorerMoveRow from "@components/game/ExplorerMoveRow.vue";
+import ExplorerSection from "@components/game/ExplorerSection.vue";
+import TablebaseExplainer from "@components/game/TablebaseExplainer.vue";
 import { useGame } from "@composables/useGame";
 import { tablebaseClient, tablebaseLookup } from "@flys1ck/lichess-client";
 import { Key } from "@lichess-org/chessground/types";

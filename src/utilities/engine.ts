@@ -1,4 +1,4 @@
-import type { PositionNode } from "@composables/useGameTree";
+import type { PositionNode } from "@utilities/gameTree";
 
 // Leaves two cores for the app itself. Past eight threads the heat and battery use outweigh the stronger search.
 export function getEngineThreads(logicalCores: number) {

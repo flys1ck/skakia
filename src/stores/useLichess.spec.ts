@@ -9,7 +9,7 @@ type UrlHandler = (urls: string[]) => void;
 
 const deepLink = vi.hoisted(() => ({ handler: undefined as UrlHandler | undefined }));
 
-vi.mock("@composables/useSetting", () => ({ useSetting: async () => ref("") }));
+vi.mock("@composables/useDatabaseSetting", () => ({ useDatabaseSetting: async () => ref("") }));
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn<(url: string) => Promise<void>>(async () => {}) }));
 vi.mock("@tauri-apps/plugin-deep-link", () => ({
   onOpenUrl: vi.fn<(handler: UrlHandler) => Promise<() => void>>(async (handler) => {

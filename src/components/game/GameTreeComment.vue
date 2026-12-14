@@ -20,8 +20,7 @@
 </template>
 
 <script setup lang="ts">
-import type { PositionNode } from "@composables/useGameTree";
-import type { CommentSegment } from "@utilities/comment";
+import type { CommentSegment, PositionNode } from "@utilities/gameTree";
 import { formatAnnotations, getMoveQuality } from "@utilities/move";
 
 defineProps<{

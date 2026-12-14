@@ -15,7 +15,7 @@
 <script setup lang="ts">
 import { navigationItems } from "@data/navigationItems";
 import { BookOpen } from "@lucide/vue";
-import { db, selectFirst } from "@services/database";
+import { loadChapter, loadOuterLineOfChapter } from "@services/studies";
 import { useBreadcrumbs } from "@stores/useBreadcrumbs";
 import { ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -32,20 +32,10 @@ watch(
     let isStale = false;
     onCleanup(() => (isStale = true));
     isEmpty.value = false;
-    const chapterQuery = db
-      .selectFrom("chapters")
-      .innerJoin("studies", "studies.id", "chapters.study")
-      .select(["chapters.id", "chapters.name", "studies.id as study_id", "studies.name as study_name"])
-      .where("chapters.id", "=", Number(chapterId))
-      .compile();
-    const firstLineQuery = db
-      .selectFrom("lines")
-      .select("id")
-      .where("chapter", "=", Number(chapterId))
-      .orderBy("id")
-      .limit(1)
-      .compile();
-    const [chapter, firstLine] = await Promise.all([selectFirst(chapterQuery), selectFirst(firstLineQuery)]);
+    const [chapter, firstLine] = await Promise.all([
+      loadChapter(Number(chapterId)),
+      loadOuterLineOfChapter(Number(chapterId), "first"),
+    ]);
     if (isStale) return;
 
     if (chapter) {

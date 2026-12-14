@@ -25,7 +25,8 @@
 </template>
 
 <script setup lang="ts">
-import { PromotionPiece, useGame } from "@composables/useGame";
+import { useGame } from "@composables/useGame";
+import type { PromotionPiece } from "@composables/usePromotion";
 import { onKeyStroke, useElementBounding, useEventListener } from "@vueuse/core";
 import { computed, onMounted, ref, watch } from "vue";
 
@@ -104,7 +105,7 @@ watch(
 </script>
 
 <style>
-@import "./../assets/css/chessground.css";
+@import "../../assets/css/chessground.css";
 
 /* Chessground rounds the board down to whole-pixel squares, so it can end a few pixels short of the wrapper. */
 .board-card cg-container {

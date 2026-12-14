@@ -1,4 +1,4 @@
-import type { ChessMove } from "@composables/useGameTree";
+import type { ChessMove } from "@utilities/gameTree";
 import { describe, expect, it } from "vitest";
 import { getMoveBadge, parseAnnotations } from "./annotations";
 

@@ -35,7 +35,7 @@ import BaseContainer from "@components/base/BaseContainer.vue";
 import BaseSettingsSection from "@components/base/BaseSettingsSection.vue";
 import { useFieldError } from "@composables/useFieldError";
 import { navigationItems } from "@data/navigationItems";
-import { db, execute, selectFirst } from "@services/database";
+import { isChapterNameTaken, loadChapter, renameChapter } from "@services/studies";
 import { useBreadcrumbs } from "@stores/useBreadcrumbs";
 import { onMounted, ref, useTemplateRef } from "vue";
 import { useRoute } from "vue-router";
@@ -47,14 +47,7 @@ import { Input } from "@/components/ui/input";
 const route = useRoute("/studies/[studyId]/chapters/[chapterId]/edit");
 const chapterId = Number(route.params.chapterId);
 
-const chapter = await selectFirst(
-  db
-    .selectFrom("chapters")
-    .innerJoin("studies", "studies.id", "chapters.study")
-    .select(["chapters.id", "chapters.name", "studies.id as study_id", "studies.name as study_name"])
-    .where("chapters.id", "=", chapterId)
-    .compile()
-);
+const chapter = await loadChapter(chapterId);
 const chapterName = ref(chapter.name);
 const name = ref(chapter.name);
 const { error: nameError, setError: setNameError } = useFieldError(name, useTemplateRef("nameInput"));
@@ -65,22 +58,11 @@ async function onSubmit() {
   if (nameError.value) return;
 
   try {
-    const existingChapter = await selectFirst(
-      db
-        .selectFrom("chapters")
-        .select("id")
-        .where("study", "=", chapter.study_id)
-        .where("name", "=", trimmedName)
-        .where("id", "!=", chapterId)
-        .compile()
-    );
-    setNameError(existingChapter ? "A chapter with this name already exists in this study" : undefined);
+    const isNameTaken = await isChapterNameTaken(chapter.study_id, trimmedName, chapterId);
+    setNameError(isNameTaken ? "A chapter with this name already exists in this study" : undefined);
     if (nameError.value) return;
 
-    const result = await execute(
-      db.updateTable("chapters").set({ name: trimmedName }).where("id", "=", chapterId).compile()
-    );
-    if (!result) return;
+    await renameChapter(chapterId, trimmedName);
 
     name.value = trimmedName;
     chapterName.value = trimmedName;

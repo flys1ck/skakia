@@ -3,10 +3,10 @@
 </template>
 
 <script setup lang="ts">
-import GameMain from "@components/GameMain.vue";
+import GameMain from "@components/game/GameMain.vue";
 import { useGame } from "@composables/useGame";
 import { navigationItems } from "@data/navigationItems";
-import { db, selectFirst } from "@services/database";
+import { loadLine } from "@services/studies";
 import { useBreadcrumbs } from "@stores/useBreadcrumbs";
 import { shallowRef, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -24,23 +24,7 @@ watch(
   async (_, __, onCleanup) => {
     let isStale = false;
     onCleanup(() => (isStale = true));
-    const lineQuery = db
-      .selectFrom("lines")
-      .innerJoin("chapters", "chapters.id", "lines.chapter")
-      .innerJoin("studies", "studies.id", "chapters.study")
-      .select([
-        "lines.id",
-        "lines.name",
-        "lines.pgn",
-        "lines.orientation",
-        "studies.id as study_id",
-        "studies.name as study_name",
-        "chapters.id as chapter_id",
-        "chapters.name as chapter_name",
-      ])
-      .where("lines.id", "=", Number(route.params.lineId))
-      .compile();
-    const line = await selectFirst(lineQuery);
+    const line = await loadLine(Number(route.params.lineId));
     if (isStale) return;
     if (!line) {
       router.replace(`/studies/${route.params.studyId}`);

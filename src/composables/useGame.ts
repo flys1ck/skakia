@@ -1,19 +1,18 @@
 import { Position, useChessground } from "@composables/useChessground";
-import { ChessMove, PositionNode, useGameTree } from "@composables/useGameTree";
+import { useGameTree } from "@composables/useGameTree";
+import { type PromotionPiece, usePromotion } from "@composables/usePromotion";
 import { DrawShape } from "@lichess-org/chessground/draw";
 import { Color, Key, Piece } from "@lichess-org/chessground/types";
-import { key2pos } from "@lichess-org/chessground/util";
+import { playAudio } from "@services/audio";
 import { getMoveBadge } from "@utilities/annotations";
-import { playAudio } from "@utilities/audio";
+import type { ChessMove, PositionNode } from "@utilities/gameTree";
 import { getPositionKey, isPromotion } from "@utilities/move";
 import { type LineMove, lineMoveToChessMove } from "@utilities/moves";
 import { Chess } from "chessops/chess";
 import { makeFen, parseFen } from "chessops/fen";
 import { makeSanAndPlay } from "chessops/san";
 import { parseSquare } from "chessops/util";
-import { CSSProperties, ref, shallowRef } from "vue";
-
-export type PromotionPiece = "queen" | "rook" | "bishop" | "knight";
+import { ref, shallowRef } from "vue";
 
 export function useGame() {
   let pos = Chess.default();
@@ -22,15 +21,8 @@ export function useGame() {
   const fen = ref(makeFen(pos.toSetup()));
   const orientation = shallowRef<Color>("white");
 
-  // TODO: promotion to own composable
-  const isPromoting = ref(false);
-  const promotionStyles = shallowRef<Pick<CSSProperties, "left" | "top" | "flexDirection">>({
-    left: "0",
-    top: "0",
-    flexDirection: "column",
-  });
-  const promotionColor = shallowRef<Color>("white");
-  let promotionSquare: Key;
+  const { isPromoting, promotionColor, promotionSquare, promotionStyles, startPromotion, placePromotion } =
+    usePromotion(() => board?.getOrientation() ?? "white");
 
   let temporaryShapes: DrawShape[] = [];
   let persistentShapes: DrawShape[] = [];
@@ -151,7 +143,7 @@ export function useGame() {
     const piece = board?.getPiece(fixedDestination);
     if (!piece) return;
     if (isPromotion(fixedDestination, piece.role)) {
-      intentPromotion(fixedDestination, pos.turn);
+      startPromotion(fixedDestination, pos.turn);
       return;
     }
 
@@ -191,25 +183,6 @@ export function useGame() {
     drawShapes();
   }
 
-  // TODO try to do it without turn color (can be inferred by the square)
-  function intentPromotion(square: Key, turnColor: Color) {
-    isPromoting.value = true;
-    promotionColor.value = turnColor;
-    promotionSquare = square;
-    placePromotion();
-  }
-
-  function placePromotion() {
-    const orientation = board?.getOrientation() ?? "white";
-    const file = key2pos(promotionSquare)[0];
-    const isAtTop = promotionColor.value === orientation;
-    promotionStyles.value = {
-      left: ((orientation === "white" ? file : 7 - file) * 100) / 8 + "%",
-      top: isAtTop ? "0" : "50%",
-      flexDirection: isAtTop ? "column" : "column-reverse",
-    };
-  }
-
   function cancelPromotion() {
     const lastPosition: Position = {
       fen: fen.value,
@@ -231,7 +204,7 @@ export function useGame() {
     if (!lastMove) return;
 
     // TODO fix very weird animation, when setting piece
-    board?.setPiece(promotionSquare, piece);
+    board?.setPiece(promotionSquare.value, piece);
     processMove(lastMove[0], lastMove[1], { promotionPiece });
     isPromoting.value = false;
   }

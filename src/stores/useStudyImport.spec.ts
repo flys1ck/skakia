@@ -1,3 +1,4 @@
+import queryClient, { STUDIES_QUERY_KEY } from "@modules/queryClient";
 import { ImportPlan, PlannedLine } from "@utilities/studyImport";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -78,6 +79,20 @@ describe("useStudyImport", () => {
       description: undefined,
     });
     expect(studyImport.job).toBeUndefined();
+  });
+
+  it("makes the Explorer load again once the lines are imported", async () => {
+    const explorerQuery = [STUDIES_QUERY_KEY, "explorer", "start"];
+    queryClient.setQueryData(explorerQuery, "loaded before the import");
+    const command = deferredInvoke();
+
+    const result = useStudyImport().start({ type: "existingStudy", id: 7 }, plan, "Janowski");
+    expect(queryClient.getQueryState(explorerQuery)?.isInvalidated).toBe(false);
+    command.resolve(7);
+    await result;
+
+    expect(queryClient.getQueryState(explorerQuery)?.isInvalidated).toBe(true);
+    queryClient.clear();
   });
 
   it("shows the error in the toast and clears the job when the import fails", async () => {

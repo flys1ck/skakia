@@ -71,7 +71,7 @@
 </template>
 
 <script setup lang="ts">
-import EvaluationScore from "@components/sidebar/EvaluationScore.vue";
+import EvaluationScore from "@components/game/EvaluationScore.vue";
 import { drawEvaluationGraph } from "@utilities/evaluationGraph";
 import type { MoveQuality } from "@utilities/move";
 import type { FormattedScore } from "@utilities/score";

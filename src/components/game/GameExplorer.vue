@@ -147,25 +147,24 @@
 
 <script setup lang="ts">
 import BaseTruncationTooltip from "@components/base/BaseTruncationTooltip.vue";
-import ExplorerMoveRow from "@components/sidebar/ExplorerMoveRow.vue";
-import ExplorerSection from "@components/sidebar/ExplorerSection.vue";
-import ExplorerTablebase from "@components/sidebar/ExplorerTablebase.vue";
-import GameResultTag from "@components/sidebar/GameResultTag.vue";
+import ExplorerMoveRow from "@components/game/ExplorerMoveRow.vue";
+import ExplorerSection from "@components/game/ExplorerSection.vue";
+import ExplorerTablebase from "@components/game/ExplorerTablebase.vue";
+import GameResultTag from "@components/game/GameResultTag.vue";
 import { useGame } from "@composables/useGame";
 import { explorerClient, mastersDatabase, type OpeningExplorerMasters } from "@flys1ck/lichess-client";
 import { Key } from "@lichess-org/chessground/types";
-import { db, select, selectFirst } from "@services/database";
+import { STUDIES_QUERY_KEY } from "@modules/queryClient";
+import { type StudyLineWithPosition, loadStudiesWithPosition } from "@services/studyPositions";
 import { useStudyOrigin } from "@stores/useStudyOrigin";
 import { keepPreviousData, useQuery } from "@tanstack/vue-query";
 import { roundToFixed } from "@utilities/math";
 import { getPositionKey } from "@utilities/move";
 import { TABLEBASE_PIECE_LIMIT, countPieces } from "@utilities/tablebase";
-import type { Selectable } from "kysely";
 import { computed } from "vue";
 import { Accordion } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { Chapters, ChessPositions, Lines, Positions, Studies } from "@/database";
 
 type MoveStatistics = {
   moveTotal: number;
@@ -174,21 +173,6 @@ type MoveStatistics = {
   blackWinPercentage: number;
   drawPercentage: number;
 };
-type StudyMoveInPosition = Pick<Selectable<Positions>, "source" | "destination" | "san"> & {
-  line_count: number;
-};
-type StudyLineWithPosition = Pick<Selectable<Positions>, "source" | "destination"> & {
-  position_key: Selectable<ChessPositions>["position_key"];
-  study_id: Selectable<Studies>["id"];
-  study_name: Selectable<Studies>["name"];
-  chapter_id: Selectable<Chapters>["id"];
-  chapter_name: Selectable<Chapters>["name"];
-  line_id: Selectable<Lines>["id"];
-  line_name: Selectable<Lines>["name"];
-};
-
-const LINE_LIMIT = 10;
-
 const props = defineProps<{
   game: ReturnType<typeof useGame>;
 }>();
@@ -202,51 +186,8 @@ const fen = computed(() => props.game.fen.value);
 const positionKey = computed(() => getPositionKey(fen.value));
 
 const { data: studies } = useQuery({
-  queryKey: ["studies", "explorer", positionKey],
-  queryFn: async () => {
-    const positionsWithKey = db
-      .selectFrom("positions")
-      .innerJoin("chess_positions", "chess_positions.id", "positions.chess_position")
-      .where("chess_positions.position_key", "=", positionKey.value);
-
-    const movesQuery = positionsWithKey
-      .select(({ fn }) => ["source", "destination", "san", fn.count<number>("line").distinct().as("line_count")])
-      .groupBy(["source", "destination", "san"])
-      .orderBy("line_count", "desc")
-      .compile();
-    const lineTotalQuery = positionsWithKey
-      .select(({ fn }) => fn.count<number>("line").distinct().as("total"))
-      .compile();
-    const linesQuery = positionsWithKey
-      .innerJoin("lines", "lines.id", "positions.line")
-      .innerJoin("chapters", "chapters.id", "lines.chapter")
-      .innerJoin("studies", "studies.id", "chapters.study")
-      .select([
-        "positions.source",
-        "positions.destination",
-        "chess_positions.position_key",
-        "studies.id as study_id",
-        "studies.name as study_name",
-        "chapters.id as chapter_id",
-        "chapters.name as chapter_name",
-        "lines.id as line_id",
-        "lines.name as line_name",
-      ])
-      // A line can play several moves from this position once its sidelines are indexed
-      .groupBy("lines.id")
-      .orderBy("studies.name")
-      .orderBy("chapters.id")
-      .orderBy("lines.id")
-      .limit(LINE_LIMIT)
-      .compile();
-
-    const [moves, lineTotal, lines] = await Promise.all([
-      select(movesQuery),
-      selectFirst(lineTotalQuery),
-      select(linesQuery),
-    ]);
-    return { moves, lines, lineTotal: lineTotal?.total ?? 0 };
-  },
+  queryKey: [STUDIES_QUERY_KEY, "explorer", positionKey],
+  queryFn: () => loadStudiesWithPosition(positionKey.value),
   placeholderData: keepPreviousData,
 });
 

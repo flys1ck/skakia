@@ -66,8 +66,8 @@
 
 <script setup lang="ts">
 import BaseTruncationTooltip from "@components/base/BaseTruncationTooltip.vue";
-import EvaluationGraph from "@components/sidebar/EvaluationGraph.vue";
-import MoveQualityBadge from "@components/sidebar/MoveQualityBadge.vue";
+import EvaluationGraph from "@components/game/EvaluationGraph.vue";
+import MoveQualityBadge from "@components/game/MoveQualityBadge.vue";
 import type { useGameAnalysis } from "@composables/useGameAnalysis";
 import { JUDGMENTS, type MoveJudgment, getWinPercent } from "@utilities/gameAnalysis";
 import { formatAnnotations, getMoveQuality } from "@utilities/move";

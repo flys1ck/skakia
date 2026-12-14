@@ -7,8 +7,8 @@
 
 <script setup lang="ts">
 import AppLayout from "@components/AppLayout.vue";
+import { checkForAppUpdate } from "@services/updater";
 import { useSettings } from "@stores/useSettings";
-import { checkForAppUpdate } from "@utilities/updater";
 import { onMounted, watchEffect } from "vue";
 import "vue-sonner/style.css";
 import { Toaster } from "@/components/ui/sonner";
