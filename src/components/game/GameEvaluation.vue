@@ -71,8 +71,7 @@
                   @blur="hoveredMove = undefined"
                   @click="playLine(line.moves.slice(0, index + 1))"
                 >
-                  <span v-if="move.moveNumber" class="mr-0.5 opacity-70">{{ move.moveNumber }}</span
-                  >{{ move.san }}
+                  <span v-if="move.moveNumber" class="mr-0.5 opacity-70">{{ move.moveNumber }}</span>{{ move.san }}
                 </button>
               </BaseOverflowFade>
             </li>

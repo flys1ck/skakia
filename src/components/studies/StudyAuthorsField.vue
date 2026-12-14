@@ -61,9 +61,7 @@
             :value="author"
             @select.prevent="addAuthor(author)"
           >
-            <span
-              ><span v-if="author.title" class="font-semibold">{{ author.title }}</span> {{ author.name }}</span
-            >
+            <span><span v-if="author.title" class="font-semibold">{{ author.title }}</span> {{ author.name }}</span>
           </ComboboxItem>
           <ComboboxItem v-if="newAuthor" :value="newAuthor" @select.prevent="addAuthor(newAuthor)">
             <Plus />

@@ -69,34 +69,29 @@ function renameAndCleanup(): void {
   }
 }
 
-function parseArchive(readStream: fs.ReadStream): void {
+async function extractArchive(): Promise<void> {
   if (STOCKFISH_ARCHIVE_EXTENSION === ".zip") {
     console.log("Extracting zip archive");
-    readStream.pipe(unzipper.Parse()).on("entry", (entry: unzipper.Entry) => {
-      if (stockfishBinaryFilter(entry.path)) {
-        entry.pipe(
-          fs.createWriteStream(`external/stockfish${STOCKFISH_FILE_EXTENSION}`).on("finish", renameAndCleanup)
-        );
-      } else {
-        entry.autodrain();
-      }
-    });
+    fs.createReadStream(STOCKFISH_DOWNLOAD_PATH)
+      .pipe(unzipper.Parse())
+      .on("entry", (entry: unzipper.Entry) => {
+        if (stockfishBinaryFilter(entry.path)) {
+          entry.pipe(
+            fs.createWriteStream(`external/stockfish${STOCKFISH_FILE_EXTENSION}`).on("finish", renameAndCleanup)
+          );
+        } else {
+          entry.autodrain();
+        }
+      });
   } else {
     console.log("Extracting tar archive");
-    readStream
-      .pipe(
-        tar.x({
-          cwd: "external",
-          filter: stockfishBinaryFilter,
-        })
-      )
-      .on("error", (error: Error) => {
-        if (error) throw error;
-      })
-      .on("finish", () => {
-        console.log("Finished extracting tar archive");
-        renameAndCleanup();
-      });
+    await tar.extract({
+      file: STOCKFISH_DOWNLOAD_PATH,
+      cwd: "external",
+      filter: stockfishBinaryFilter,
+    });
+    console.log("Finished extracting tar archive");
+    renameAndCleanup();
   }
 }
 
@@ -119,12 +114,10 @@ async function main(): Promise<void> {
     fs.unlink(STOCKFISH_DOWNLOAD_PATH, () => {});
     if (error) throw error;
   });
-  writeStream.on("finish", function () {
+  writeStream.on("finish", async () => {
     console.log("Finished downloading");
     writeStream.close();
-
-    const readStream = fs.createReadStream(STOCKFISH_DOWNLOAD_PATH);
-    parseArchive(readStream);
+    await extractArchive();
   });
 }
 
