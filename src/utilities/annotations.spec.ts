@@ -5,7 +5,10 @@ import { getMoveBadge, parseAnnotations } from "./annotations";
 describe("parseAnnotations", () => {
   it("reads arrows and highlighted squares", () => {
     expect(parseAnnotations(["[%csl Rd5,Yb7][%cal Gb3d1,Bg8f6] Watch d5"])).toMatchObject({
-      comment: "Watch <b>d5</b>",
+      comment: [
+        { type: "text", text: "Watch " },
+        { type: "move", text: "d5" },
+      ],
       shapes: [
         { orig: "d5", dest: undefined, brush: "red" },
         { orig: "b7", dest: undefined, brush: "yellow" },
@@ -17,7 +20,7 @@ describe("parseAnnotations", () => {
 
   it("combines several comments on one move", () => {
     expect(parseAnnotations(["First.", "[%cal Ge2e4]", "Second."])).toMatchObject({
-      comment: expect.stringMatching(/^First\.\s+Second\.$/),
+      comment: [{ type: "text", text: expect.stringMatching(/^First\.\s+Second\.$/) }],
       shapes: [{ orig: "e2", dest: "e4" }],
     });
   });

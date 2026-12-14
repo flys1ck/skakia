@@ -1,6 +1,12 @@
 <template>
   <template v-for="{ node: lineNode, moveNumberLabel } in line" :key="lineNode.id">
-    <p v-if="lineNode.startingComment" class="inline" v-html="lineNode.startingComment" />
+    <GameTreeComment
+      v-if="lineNode.startingComment"
+      class="inline"
+      :comment="lineNode.startingComment"
+      :active-node-id="activeNodeId"
+      @nodeselect="(node) => $emit('nodeselect', node)"
+    />
     <button
       v-if="lineNode.move"
       :data-node-id="lineNode.id"
@@ -14,7 +20,13 @@
       <span v-if="moveNumberLabel">{{ moveNumberLabel }}</span>
       <span>{{ lineNode.move.san }}{{ formatAnnotations(lineNode.move.annotations) }}</span>
     </button>
-    <p v-if="lineNode.comment" class="inline" v-html="lineNode.comment" />
+    <GameTreeComment
+      v-if="lineNode.comment"
+      class="inline"
+      :comment="lineNode.comment"
+      :active-node-id="activeNodeId"
+      @nodeselect="(node) => $emit('nodeselect', node)"
+    />
   </template>
   <div v-if="branchNode" class="border-muted-foreground/50 relative border-l-2 pl-1">
     <span
@@ -53,6 +65,7 @@
 </template>
 
 <script setup lang="ts">
+import GameTreeComment from "@components/sidebar/GameTreeComment.vue";
 import { PositionNode } from "@composables/useGameTree";
 import { formatAnnotations, getMoveQuality } from "@utilities/move";
 import { computed } from "vue";

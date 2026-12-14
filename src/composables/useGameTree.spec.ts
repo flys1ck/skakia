@@ -79,11 +79,30 @@ describe("useGameTree", () => {
       { orig: "e4", brush: "green" },
       { orig: "d2", dest: "d4", brush: "green" },
     ]);
-    expect(e4.comment).toBe("Best");
+    expect(e4.comment).toEqual([{ type: "text", text: "Best" }]);
     expect(e4.shapes).toMatchObject([{ orig: "d7", dest: "d5", brush: "red" }]);
     expect(e4.move?.annotations).toEqual([1]);
-    expect(root.variations[0].startingComment).toBe("Or");
+    expect(root.variations[0].startingComment).toEqual([{ type: "text", text: "Or" }]);
     expect(e4.nextPosition!.shapes).toBeUndefined();
+  });
+
+  it("adds a sideline from a comment to the tree once a move is played after it", () => {
+    const tree = useGameTree();
+    tree.fromPgn("1. e4 { Or 1...c5 2.Nf3 d6 } e5 *");
+    const e4 = tree.root.value!.nextPosition!;
+    const nf3 = e4.comment!.flatMap((segment) => (segment.type === "move" ? [segment.position!] : []))[1];
+    expect(e4.variations).toHaveLength(0);
+
+    tree.setActiveNode(nf3);
+    const d6 = tree.addNode(nf3.nextPosition!.fen, { move: nf3.nextPosition!.move });
+    expect(d6.id).toBe(nf3.nextPosition!.id);
+    expect(e4.variations).toHaveLength(0);
+
+    tree.setActiveNode(nf3);
+    const nc6 = tree.addNode(nf3.fen, { move: { ...nf3.nextPosition!.move!, san: "Nc6" } });
+    expect(e4.variations.map(mainline)).toEqual([["c5", "Nf3", "Nc6"]]);
+    expect(nc6.isInComment).toBeFalsy();
+    expect(tree.activeNode.value?.id).toBe(nc6.id);
   });
 
   it("records the moved piece and treats mate as check", () => {

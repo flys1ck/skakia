@@ -1,14 +1,13 @@
 import type { ChessMove } from "@composables/useGameTree";
 import type { DrawShape } from "@lichess-org/chessground/draw";
 import type { Key } from "@lichess-org/chessground/types";
-import { formatComment } from "@utilities/comment";
+import { type CommentSegment, parseComment } from "@utilities/comment";
 import { getMoveQuality } from "@utilities/move";
-import { parseComment } from "chessops/pgn";
+import { parseComment as parseShapes } from "chessops/pgn";
 import { makeSquare } from "chessops/util";
 
 export interface PositionAnnotations {
-  // html
-  comment?: string;
+  comment?: CommentSegment[];
   // arrows and highlighted squares
   shapes?: DrawShape[];
 }
@@ -18,9 +17,10 @@ export function parseAnnotations(comments: string[] | undefined): PositionAnnota
   if (!comments?.length) return {};
 
   const text = comments.join(" ");
-  const { shapes } = parseComment(text);
+  const { shapes } = parseShapes(text);
+  const comment = parseComment(text);
   return {
-    comment: formatComment(text) || undefined,
+    comment: comment.length ? comment : undefined,
     shapes: shapes.length
       ? shapes.map(({ color, from, to }) => ({
           orig: makeSquare(from),
