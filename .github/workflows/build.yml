@@ -28,6 +28,10 @@ jobs:
       - run: bun run lint:check
       - run: bun run types:check
       - run: bun run test:unit --run
+      - name: Check database types match the migrations
+        run: |
+          bun run db:gen:types
+          git diff --exit-code src/database.d.ts
       - name: Build browser extension
         working-directory: packages/skakia-extension
         run: bun run build && bun run build:firefox
@@ -59,6 +63,9 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: src-tauri -> target
+          # Only main saves, PRs restore its cache. PR caches only helped reruns of the same PR and pushed
+          # the repository over its 10 GB cache limit, which evicted the main caches every PR relies on.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # Without the default custom-protocol feature, Tauri does not need a built frontend.
       - run: cargo clippy --locked --no-default-features --all-targets -- -D warnings
       - run: cargo test --locked --no-default-features
@@ -98,6 +105,7 @@ jobs:
         with:
           path: |
             external/stockfish
+            external/stockfish.exe
           key: stockfish-${{ hashFiles('scripts/downloadStockfish.ts') }}-${{ matrix.targetTriple }}
       - name: Install Stockfish
         run: bun run scripts/downloadStockfish.ts
@@ -109,6 +117,8 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: src-tauri -> target
+          # See Rust Checks.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

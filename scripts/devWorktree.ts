@@ -6,6 +6,7 @@ import {
   copyFileSync,
   cpSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -21,6 +22,8 @@ const FIRST_WORKTREE_PORT = 1421;
 const WORKTREE_PORT_COUNT = 79;
 const SIDECAR_DIRECTORY = "src-tauri/bin";
 const DATABASE_FILENAME = "db.sqlite";
+const SHARED_BUILD_DIRECTORY = join("src-tauri", "target", "worktrees");
+const SHARED_BUILD_WARNING_BYTES = 20 * 1024 ** 3;
 
 const git = (...args: string[]) => execFileSync("git", args).toString().trim();
 
@@ -69,6 +72,42 @@ function removeDataOfDeletedWorktrees(): void {
       console.log(`Removed ${join(root, entry)}, its worktree no longer exists`);
     }
   }
+}
+
+// Cargo hard-links each artifact into several folders, so every inode is counted once.
+// A build in another worktree may delete files while this runs; those simply don't count.
+function directorySize(directory: string, seenInodes = new Set<number>()): number {
+  let total = 0;
+  let entries;
+  try {
+    entries = readdirSync(directory, { withFileTypes: true });
+  } catch {
+    return 0;
+  }
+  for (const entry of entries) {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) {
+      total += directorySize(path, seenInodes);
+    } else if (entry.isFile()) {
+      const stats = lstatSync(path, { throwIfNoEntry: false });
+      if (!stats || seenInodes.has(stats.ino)) continue;
+      seenInodes.add(stats.ino);
+      total += stats.size;
+    }
+  }
+  return total;
+}
+
+// Cargo never deletes old artifacts, so the shared build dir grows with every dependency update and
+// toolchain change. Deleting it is safe while nothing builds; the next build compiles dependencies again.
+function warnAboutLargeSharedBuildDirectory(buildDirectory: string): void {
+  if (!existsSync(buildDirectory)) return;
+  const size = directorySize(buildDirectory);
+  if (size < SHARED_BUILD_WARNING_BYTES) return;
+  console.warn(
+    `The shared Cargo build dir ${buildDirectory} takes ${(size / 1024 ** 3).toFixed(1)} GB. ` +
+      `When no worktree is building, delete it to free the space; the next build compiles dependencies again.`
+  );
 }
 
 async function isPortInUse(port: number): Promise<boolean> {
@@ -159,6 +198,12 @@ async function main(): Promise<void> {
 
   const gitDirectory = git("rev-parse", "--path-format=absolute", "--git-dir");
   const commonGitDirectory = git("rev-parse", "--path-format=absolute", "--git-common-dir");
+  const mainCheckout = dirname(commonGitDirectory);
+  // Worktrees share Cargo's intermediate artifacts, so only the skakia crate compiles in a new worktree.
+  // The binary still goes to the worktree's own target dir. The main checkout keeps its own build dir
+  // so it never waits for the lock a worktree build holds.
+  const buildDirectory = process.env.CARGO_BUILD_BUILD_DIR ?? join(mainCheckout, SHARED_BUILD_DIRECTORY);
+  warnAboutLargeSharedBuildDirectory(buildDirectory);
   if (gitDirectory !== commonGitDirectory) {
     const slug = worktreeSlug(git("rev-parse", "--show-toplevel"));
     // Claude Code reuses worktree folders for later branches, so the folder name says little about what runs.
@@ -176,12 +221,6 @@ async function main(): Promise<void> {
         })),
       },
     };
-
-    const mainCheckout = dirname(commonGitDirectory);
-    // Worktrees share Cargo's intermediate artifacts, so only the skakia crate compiles in a new worktree.
-    // The binary still goes to the worktree's own target dir. The main checkout keeps its own build dir
-    // so it never waits for the lock a worktree build holds.
-    const buildDirectory = process.env.CARGO_BUILD_BUILD_DIR ?? join(mainCheckout, "src-tauri", "target", "worktrees");
 
     copySidecars(mainCheckout);
     placeSidecarsNextToBinary(tauriConfig.bundle.externalBin);

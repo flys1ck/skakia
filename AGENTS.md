@@ -33,7 +33,7 @@ cargo clippy --no-default-features --all-targets
 cargo test --no-default-features
 
 # Database
-bun run db:gen:types     # Regenerate TypeScript types from SQLite schema
+bun run db:gen:types     # Regenerate TypeScript types from the migrations
 ```
 
 ## Architecture
@@ -70,7 +70,7 @@ bun run db:gen:types     # Regenerate TypeScript types from SQLite schema
 
 ### Database
 
-Kysely provides type-safe query building. Types are generated from the SQLite schema with `bun run db:gen:types`. When adding new migrations, regenerate types afterward. Always refer to `src/database.d.ts` for column types.
+Kysely provides type-safe query building. `bun run db:gen:types` applies the migrations to an empty database and generates the types from it. When adding new migrations, regenerate types afterward; CI fails if `src/database.d.ts` doesn't match the migrations. Always refer to `src/database.d.ts` for column types.
 
 Queries belong in `services/`, not in components or pages. Anything that changes studies, chapters or lines has to call `invalidateStudyQueries()` (`modules/queryClient.ts`), or the Explorer keeps showing cached results.
 

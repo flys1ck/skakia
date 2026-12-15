@@ -1,10 +1,9 @@
 [package]
 name = "skakia"
 version = "0.0.0"
-description = "A Tauri App"
-authors = ["you"]
+description = "A cross-platform desktop chess application"
 license = "GPL-3.0-or-later"
-repository = ""
+repository = "https://github.com/flys1ck/skakia"
 edition = "2021"
 rust-version = "1.90"
 
@@ -45,3 +44,7 @@ tauri-plugin-process = "2"
 
 [dev-dependencies]
 tempfile = "3.6.0"
+
+# Debug info of dependencies makes up most of a debug build's size, and backtraces through our own code keep it.
+[profile.dev.package."*"]
+debug = false

@@ -18,6 +18,13 @@ case "$f" in
     ;;
 esac
 
+# CI runs cargo fmt --check. Formatting the whole crate is quick, and rustfmt needs the edition from Cargo.toml.
+case "$f" in
+  */src-tauri/*.rs)
+    cargo fmt --manifest-path src-tauri/Cargo.toml > /dev/null 2>&1
+    ;;
+esac
+
 case "$f" in
   *.ts | *.tsx | *.js | *.jsx | *.vue)
     # Ignored files (e.g. src/*.d.ts) lint nothing and exit 0 instead of erroring.
