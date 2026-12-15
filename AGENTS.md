@@ -98,7 +98,7 @@ Worktree builds share Cargo's intermediate files (`CARGO_BUILD_BUILD_DIR`, in th
 
 Verify UI in the running desktop app, not a browser tab. The Vite page alone will fail, because it needs Tauri (`plugin-sql` `invoke`). In a worktree, start your own instance with `bun run dev:worktree`; it does not collide with the user's app. In the main checkout, do not start `bun tauri dev` if the user already has the app open (single-instance; Vite is pinned to port 1420).
 
-The MCP Bridge plugin takes the first free port from **9223** up (9223–9322), so every running instance has its own. Read it from the dev log line `MCP Bridge plugin initialized for 'Skakia' (<identifier>) on 0.0.0.0:<port>`, and check that the identifier is the one for your worktree. Drive it with the `tauri` MCP server (`@hypothesi/tauri-mcp-server`, configured in `.mcp.json` for Claude Code and `.cursor/mcp.json` for Cursor). Its tools appear as `mcp__tauri__*`.
+The MCP Bridge plugin takes the first free port from **9223** up (9223–9322), so every running instance has its own. Read it from the dev log line `MCP Bridge plugin initialized for 'Skakia' (<identifier>) on 127.0.0.1:<port>`, and check that the identifier is the one for your worktree. Drive it with the `tauri` MCP server (`@hypothesi/tauri-mcp-server`, configured in `.mcp.json` for Claude Code and `.cursor/mcp.json` for Cursor). Its tools appear as `mcp__tauri__*`.
 
 With the app running:
 
