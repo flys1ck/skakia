@@ -56,6 +56,7 @@ jobs:
         with:
           path: |
             external/stockfish
+            external/stockfish.exe
           key: stockfish-${{ hashFiles('scripts/downloadStockfish.ts') }}-${{ matrix.targetTriple }}
       - name: Install Stockfish
         run: bun run scripts/downloadStockfish.ts

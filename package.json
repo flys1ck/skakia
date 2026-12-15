@@ -9,14 +9,14 @@
     "dev:worktree": "bun run scripts/devWorktree.ts",
     "build": "vue-tsc --noEmit && vite build",
     "tauri": "tauri",
-    "db:gen:types": "kysely-codegen --dialect sqlite --exclude-pattern __* --out-file src/database.d.ts",
+    "db:gen:types": "bun run scripts/generateDatabaseTypes.ts",
     "fmt": "oxfmt && bun run --filter '*' fmt",
     "fmt:check": "oxfmt --check && bun run --filter '*' fmt:check",
     "lint": "oxlint --fix && bun run --filter '*' lint",
     "lint:check": "oxlint && bun run --filter '*' lint:check",
     "test:bench": "vitest bench",
     "test:unit": "vitest",
-    "types:check": "vue-tsc --noEmit && bun run --filter '*' types:check"
+    "types:check": "vue-tsc --noEmit && tsc --noEmit -p tsconfig.node.json && bun run --filter '*' types:check"
   },
   "dependencies": {
     "@flys1ck/lichess-client": "workspace:*",
@@ -56,11 +56,9 @@
     "@tailwindcss/vite": "^4.3.5",
     "@tauri-apps/cli": "^2.13.1",
     "@types/bun": "^1.4.5",
-    "@types/follow-redirects": "^1.14.4",
     "@types/node": "^26.6.12",
     "@types/unzipper": "^0.10.11",
     "@vitejs/plugin-vue": "^6.1.1",
-    "follow-redirects": "^1.16.3",
     "kysely-codegen": "^0.20.0",
     "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",

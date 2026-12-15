@@ -9,16 +9,22 @@ input=$(cat)
 cd "$(echo "$input" | jq -r '.cwd // empty')" 2>/dev/null || cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" || exit 0
 
-files=$({ git diff --name-only HEAD; git ls-files --others --exclude-standard; } 2>/dev/null | sort -u |
-  grep -E '\.(ts|tsx|js|jsx|vue|json|jsonc|css|md|yml|yaml)$' |
+changed=$({ git diff --name-only HEAD; git ls-files --others --exclude-standard; } 2>/dev/null | sort -u |
   grep -vE '(^|/)(node_modules|target)/' |
   while IFS= read -r f; do [ -f "$f" ] && echo "$f"; done)
-[ -z "$files" ] && exit 0
+files=$(echo "$changed" | grep -E '\.(ts|tsx|js|jsx|vue|json|jsonc|css|md|yml|yaml)$')
 
-# shellcheck disable=SC2086
-if ! out=$(echo "$files" | tr '\n' '\0' | xargs -0 bunx oxfmt --check --no-error-on-unmatched-pattern 2>&1); then
+if [ -n "$files" ] && ! out=$(echo "$files" | tr '\n' '\0' | xargs -0 bunx oxfmt --check --no-error-on-unmatched-pattern 2>&1); then
   {
     echo "Unformatted files (CI runs fmt:check). Run \`bunx oxfmt <file>\` on each, then finish:"
+    echo "$out"
+  } >&2
+  exit 2
+fi
+
+if echo "$changed" | grep -q '^src-tauri/.*\.rs$' && ! out=$(cargo fmt --manifest-path src-tauri/Cargo.toml --check 2>&1); then
+  {
+    echo "Unformatted Rust code (CI runs cargo fmt --check). Run \`cargo fmt\` in src-tauri/, then finish:"
     echo "$out"
   } >&2
   exit 2

@@ -4,8 +4,11 @@
   "editor.codeActionsOnSave": {
     "source.fixAll.oxc": "explicit"
   },
-  "[typescript]": {
+  "[typescript][javascript][vue][astro][json][jsonc][css][markdown][yaml]": {
     "editor.defaultFormatter": "oxc.oxc-vscode"
+  },
+  "[rust]": {
+    "editor.defaultFormatter": "rust-lang.rust-analyzer"
   },
   "oxc.useExecPath": true
 }

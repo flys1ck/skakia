@@ -33,7 +33,7 @@ The Stockfish binary is not committed to the repository. Download it for your pl
 bun run scripts/downloadStockfish.ts
 ```
 
-This places the binary in `external/stockfish/`. It only needs to be run once (or when the Stockfish version changes). Tauri requires the binary to be named with a target triple suffix. Run:
+This places the binary at `external/stockfish` (`stockfish.exe` on Windows) after checking it against the SHA-256 pinned in the script. It only needs to be run once (or when the Stockfish version changes). Tauri requires the binary to be named with a target triple suffix. Run:
 
 ```bash
 bun run scripts/generateTargetTriple.ts
@@ -57,14 +57,14 @@ Each worktree gets its own app identifier, Vite port and database (seeded from y
 
 ## Updating Stockfish
 
-Find new Stockfish releases on the [official Stockfish releases page](https://github.com/official-stockfish/Stockfish/releases). Set `STOCKFISH_VERSION` in `scripts/downloadStockfish.ts` to the release number (CI uses it too), then run:
+Find new Stockfish releases on the [official Stockfish releases page](https://github.com/official-stockfish/Stockfish/releases). Set `STOCKFISH_VERSION` in `scripts/downloadStockfish.ts` to the release number (CI uses it too) and update the SHA-256 digests next to it (the comment there has the command), then run:
 
 ```bash
 bun run scripts/downloadStockfish.ts
 bun run scripts/generateTargetTriple.ts
 ```
 
-First script downloads the platform-appropriate Stockfish archive into `external/stockfish/`. The second regenerates the Tauri sidecar in `src-tauri/bin/`. Restart `bun tauri dev` after updating the binary. If the app still uses the previous binary, remove the debug build before restarting:
+The first script downloads the platform-appropriate Stockfish archive and extracts the binary to `external/`. The second regenerates the Tauri sidecar in `src-tauri/bin/`. Restart `bun tauri dev` after updating the binary. If the app still uses the previous binary, remove the debug build before restarting:
 
 ```bash
 rm -rf src-tauri/target/debug
@@ -114,6 +114,7 @@ Creates a **draft** GitHub release named `Skakia v<version>` with auto-generated
 VS Code with the following extensions:
 
 - [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) — Vue 3 language support
+- [Oxc](https://marketplace.visualstudio.com/items?itemName=oxc.oxc-vscode) — formatting and linting on save (oxfmt, oxlint)
 - [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) — Tauri tooling
 - [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer) — Rust language support
 
