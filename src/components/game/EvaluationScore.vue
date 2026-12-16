@@ -1,7 +1,12 @@
 <template>
   <span
-    class="ring-foreground/10 shrink-0 rounded-sm px-1.5 py-px text-center text-xs font-semibold tabular-nums ring-1"
-    :class="SCORE_COLORS[score.favoredColor ?? 'even']"
+    :class="
+      cn(
+        'ring-foreground/10 shrink-0 rounded-sm px-1.5 py-px text-center text-xs font-semibold tabular-nums ring-1',
+        SCORE_COLORS[score.favoredColor ?? 'even'],
+        props.class
+      )
+    "
   >
     {{ score.text }}
   </span>
@@ -9,6 +14,8 @@
 
 <script setup lang="ts">
 import type { FormattedScore } from "@utilities/score";
+import { cn } from "cn";
+import type { HTMLAttributes } from "vue";
 
 const SCORE_COLORS = {
   white: "bg-white text-neutral-900",
@@ -16,7 +23,8 @@ const SCORE_COLORS = {
   even: "bg-muted text-foreground",
 };
 
-defineProps<{
+const props = defineProps<{
   score: FormattedScore;
+  class?: HTMLAttributes["class"];
 }>();
 </script>

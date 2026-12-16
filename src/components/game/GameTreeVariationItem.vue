@@ -15,7 +15,7 @@
         getMoveQuality(lineNode.move.annotations)?.textClass ?? 'text-foreground',
         lineNode.id === activeNodeId && !activeMention
           ? 'border-foreground/25 bg-foreground/10'
-          : 'hover:bg-muted border-transparent',
+          : 'hover:bg-foreground/7 border-transparent',
       ]"
       @click="$emit('nodeselect', lineNode)"
     >
