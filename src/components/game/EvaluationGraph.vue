@@ -63,7 +63,12 @@
         :class="{ 'pl-2': !labels[hoveredIndex].score }"
         :style="{ left: toX(hoveredIndex), transform: `translateX(-${toX(hoveredIndex)})` }"
       >
-        <EvaluationScore v-if="labels[hoveredIndex].score" :score="labels[hoveredIndex].score!" />
+        <!-- The tooltip has inverted colors, so the outline takes the page color to set off the pill that matches the tooltip -->
+        <EvaluationScore
+          v-if="labels[hoveredIndex].score"
+          class="ring-background/40"
+          :score="labels[hoveredIndex].score!"
+        />
         {{ labels[hoveredIndex].text }}
       </div>
     </div>
