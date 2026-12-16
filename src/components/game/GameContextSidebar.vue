@@ -155,6 +155,7 @@ import GameExplorer from "@components/game/GameExplorer.vue";
 import GameTreeItem from "@components/game/GameTreeItem.vue";
 import { useGame } from "@composables/useGame";
 import { useGameAnalysis } from "@composables/useGameAnalysis";
+import { ACTIVE_MENTION } from "@composables/useGameTree";
 import { useStudiedMoves } from "@composables/useStudiedMoves";
 import { DrawShape } from "@lichess-org/chessground/draw";
 import { Key } from "@lichess-org/chessground/types";
@@ -173,7 +174,7 @@ import {
 } from "@lucide/vue";
 import { getEnginePosition } from "@utilities/engine";
 import type { PlayedGame, StudyExit } from "@utilities/studiedMoves";
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onMounted, provide, ref, watch } from "vue";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -203,13 +204,18 @@ const enginePosition = computed(() => {
 
 function scrollToActiveMove() {
   const activeNodeId = props.game.tree.activeNode.value?.id;
-  const activeMove = moveListRef.value?.querySelector(`[data-node-id="${activeNodeId}"]`);
+  const activeMove =
+    moveListRef.value?.querySelector("[data-active-mention]") ??
+    moveListRef.value?.querySelector(`[data-node-id="${activeNodeId}"]`);
   // the starting position has no entry in the list
   if (activeMove) activeMove.scrollIntoView({ block: "center" });
   else moveListRef.value?.scrollTo({ top: 0 });
 }
 
-watch([() => props.game.tree.activeNode.value?.id, selectedTab], scrollToActiveMove, { flush: "post" });
+watch([() => props.game.tree.activeNode.value?.id, props.game.tree.activeMention, selectedTab], scrollToActiveMove, {
+  flush: "post",
+});
+provide(ACTIVE_MENTION, props.game.tree.activeMention);
 onMounted(scrollToActiveMove);
 
 function setBestMoveArrows(bestMoves: { score: string; from: Key; to: Key }[]) {

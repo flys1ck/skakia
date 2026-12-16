@@ -12,6 +12,9 @@ const MAX_LOOKAHEAD = 8;
  * `position` of each one that can be placed. `anchor` is the position the comment belongs to.
  *
  * The positions are linked to the ones they follow, but not added to the game tree, as the comment already shows them.
+ * A move that continues from `anchor` into the tree is that tree position. Every other move gets a position of its own,
+ * also when the comment repeats a move or a line: "1.e4 c6 2.Nf3 or 1.e4 c6 2.Nc3" are two lines, and the main line's
+ * 1...c6 is a third, so only the move that was clicked is highlighted and the next move follows the line it is in.
  */
 export function linkCommentMoves(segments: CommentSegment[], anchor: PositionNode): CommentSegment[] {
   const boards = new Map<string, Chess | undefined>();
@@ -30,6 +33,14 @@ export function linkCommentMoves(segments: CommentSegment[], anchor: PositionNod
     return boards.get(node.id);
   }
 
+  // a tree position at or after `anchor`, whose follow-ups in the tree continue the comment's own position
+  function continuesFromAnchor(node: PositionNode) {
+    if (node.isInComment) return false;
+    for (let ancestor: PositionNode | undefined = node; ancestor; ancestor = ancestor.previousPosition)
+      if (ancestor.id === anchor.id) return true;
+    return false;
+  }
+
   const followUps = (node: PositionNode) => reached.filter((candidate) => candidate.previousPosition?.id === node.id);
 
   function play(parent: PositionNode, san: string, annotations?: number[]): PositionNode | undefined {
@@ -40,11 +51,12 @@ export function linkCommentMoves(segments: CommentSegment[], anchor: PositionNod
     const piece = { role: board.board.getRole(move.from)!, color: board.turn };
     const canonicalSan = makeSanAndPlay(board, move);
     const fen = makeFen(board.toSetup());
-    const known = [...followUps(parent), parent.nextPosition, ...parent.variations].find((node) => node?.fen === fen);
-    if (known) {
-      if (known.isInComment && known.move) known.move.annotations ??= annotations;
-      return known;
+    if (continuesFromAnchor(parent)) {
+      const known = [parent.nextPosition, ...parent.variations].find((node) => node?.fen === fen);
+      if (known) return known;
     }
+    // "5...c5! 6.Be3 or 5...c5 6.O-O": the repeated move keeps its annotations
+    annotations ??= followUps(parent).find((node) => node.fen === fen)?.move?.annotations;
 
     const node: PositionNode = {
       id: crypto.randomUUID(),
@@ -113,6 +125,24 @@ export function linkCommentMoves(segments: CommentSegment[], anchor: PositionNod
     return candidates[0]?.node;
   }
 
+  // "… ideas such as 5.Qa4+" in a comment on move 2: a numbered move that the tree plays later from the comment's position
+  function findLaterParent(plyBefore: number, san: string): PositionNode | undefined {
+    const nodes = [anchor];
+    for (let node = nodes.shift(); node; node = nodes.shift()) {
+      if (node.ply === plyBefore) {
+        const board = boardOf(node)?.clone();
+        const move = board && parseSan(board, san);
+        if (!move) continue;
+        board.play(move);
+        const fen = makeFen(board.toSetup());
+        if ([node.nextPosition, ...node.variations].some((followUp) => followUp?.fen === fen)) return node;
+      } else if (node.ply < plyBefore) {
+        nodes.push(...[node.nextPosition, ...node.variations].filter((followUp) => !!followUp));
+      }
+    }
+    return undefined;
+  }
+
   // "… for instance Bd6 19.c5": the move after the prose belongs to the line if the next numbered move needs it
   function isNeededByNextMove(node: PositionNode, index: number) {
     const next = segments.slice(index + 1).find((segment): segment is CommentMove => segment.type === "move");
@@ -142,7 +172,8 @@ export function linkCommentMoves(segments: CommentSegment[], anchor: PositionNod
     if (!san) return segment;
 
     let parent: PositionNode | undefined;
-    if (plyBefore !== undefined) parent = findParent(plyBefore, san.replace(/[+#]$/, ""), index);
+    if (plyBefore !== undefined)
+      parent = findParent(plyBefore, san.replace(/[+#]$/, ""), index) ?? findLaterParent(plyBefore, san);
     else if (current && (isAdjacent || isNeededByNextMove(current, index))) parent = current;
     else return segment;
 

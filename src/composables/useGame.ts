@@ -5,7 +5,7 @@ import { DrawShape } from "@lichess-org/chessground/draw";
 import { Color, Key, Piece } from "@lichess-org/chessground/types";
 import { playAudio, preloadAudio } from "@services/audio";
 import { getMoveBadge } from "@utilities/annotations";
-import type { ChessMove, PositionNode } from "@utilities/gameTree";
+import type { ChessMove, CommentMove, PositionNode } from "@utilities/gameTree";
 import { getPositionKey, isPromotion } from "@utilities/move";
 import { type LineMove, lineMoveToChessMove } from "@utilities/moves";
 import { Chess } from "chessops/chess";
@@ -48,7 +48,7 @@ export function useGame() {
     return {
       fen: fen.value,
       turnColor: pos.turn,
-      lastMove: activeMove && [activeMove.source, activeMove.destination],
+      lastMove: getLastMove(activeMove),
       isCheck: pos.isCheck(),
     };
   }
@@ -200,21 +200,21 @@ export function useGame() {
     isPromoting.value = false;
   }
 
-  function setActivePosition(node: PositionNode) {
+  // `mention` is the move of a comment that was clicked to select a move of the tree
+  function setActivePosition(node: PositionNode, mention?: CommentMove) {
     const fen_ = parseFen(node.fen).unwrap();
     pos = Chess.fromSetup(fen_).unwrap();
 
-    const lastMove = node.move && [node.move.source, node.move.destination];
     const position: Position = {
       fen: node.fen,
       turnColor: pos.turn,
-      lastMove,
+      lastMove: getLastMove(node.move),
+      isCheck: pos.isCheck(),
     };
 
     board?.setPosition(position);
-    if (node.move?.isCheck) board?.setCheck();
     fen.value = node.fen;
-    tree.setActiveNode(node);
+    tree.setActiveNode(node, mention);
     drawShapes();
   }
 
@@ -290,4 +290,9 @@ export function useGame() {
     toFirstMove,
     toLastMove,
   };
+}
+
+// A null move as the first move has no squares to show
+function getLastMove(move: ChessMove | undefined): Key[] | undefined {
+  return move && move.source !== move.destination ? [move.source, move.destination] : undefined;
 }

@@ -67,7 +67,7 @@
         v-if="node.comment"
         :comment="node.comment"
         :active-node-id="activeNodeId"
-        @nodeselect="(node) => $emit('nodeselect', node)"
+        @nodeselect="(node, mention) => $emit('nodeselect', node, mention)"
       />
       <!-- variations -->
       <div v-for="variation in node.previousPosition?.variations" :key="variation.id" class="space-x-0.5">
@@ -75,7 +75,7 @@
           v-if="variation"
           :node="variation"
           :active-node-id="activeNodeId"
-          @nodeselect="(node) => $emit('nodeselect', node)"
+          @nodeselect="(node, mention) => $emit('nodeselect', node, mention)"
         />
       </div>
     </div>
@@ -86,10 +86,11 @@
 import GameTreeComment from "@components/game/GameTreeComment.vue";
 import GameTreeVariationItem from "@components/game/GameTreeVariationItem.vue";
 import StudyExitRow from "@components/game/StudyExitRow.vue";
-import type { PositionNode } from "@utilities/gameTree";
+import { ACTIVE_MENTION } from "@composables/useGameTree";
+import type { CommentMove, PositionNode } from "@utilities/gameTree";
 import { formatAnnotations, getMoveQuality } from "@utilities/move";
 import type { StudyExit } from "@utilities/studiedMoves";
-import { computed } from "vue";
+import { computed, inject, shallowRef } from "vue";
 
 const props = defineProps<{
   node: PositionNode;
@@ -100,7 +101,7 @@ const props = defineProps<{
 }>();
 
 defineEmits<{
-  nodeselect: [node: PositionNode];
+  nodeselect: [node: PositionNode, mention?: CommentMove];
   studyexitopen: [exit: StudyExit];
 }>();
 
@@ -114,9 +115,12 @@ const followsBreak = computed(() => {
   return !previous?.move || !!previous.previousPosition?.variations.length || !!previous.comment;
 });
 
+const activeMention = inject(ACTIVE_MENTION, shallowRef());
+
 // The highlight is a background image, so it layers over the studied color instead of replacing it
 const moveClass = computed(() => {
-  const isActive = props.node.id === props.activeNodeId;
+  // a mention of this move in a comment was selected, which shows the highlight there
+  const isActive = props.node.id === props.activeNodeId && !activeMention.value;
   return [
     getMoveQuality(props.node.move?.annotations)?.textClass,
     props.isStudied && "bg-studied/12",

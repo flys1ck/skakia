@@ -1,6 +1,7 @@
 import type { PositionNode } from "@utilities/gameTree";
 import { getLineMoves, lineMoveToChessMove } from "@utilities/moves";
 import { describe, expect, it } from "vitest";
+import { toRaw } from "vue";
 import { useGameTree } from "./useGameTree";
 
 describe("useGameTree", () => {
@@ -46,6 +47,60 @@ describe("useGameTree", () => {
     const c5 = e4.variations[0];
     expect(mainline(c5)).toEqual(["c5", "Nf3"]);
     expect(c5.variations.map(mainline)).toEqual([["c3"]]);
+  });
+
+  it("keeps a variation that repeats a move to comment on it", () => {
+    const tree = useGameTree();
+    tree.fromPgn("1. d4 d5 2. Nf3 ( { They usually start with } 2. Nf3 { but it doesn't matter } ) 2... Nf6 *");
+
+    const d5 = tree.root.value!.nextPosition!.nextPosition!;
+    expect(mainline(d5)).toEqual(["d5", "Nf3", "Nf6"]);
+    const [repeated] = d5.variations;
+    expect(repeated.move?.san).toBe("Nf3");
+    expect(repeated.startingComment).toEqual([{ type: "text", text: "They usually start with" }]);
+    expect(repeated.comment).toEqual([{ type: "text", text: "but it doesn't matter" }]);
+  });
+
+  it("writes moves in standard notation", () => {
+    const tree = useGameTree();
+    tree.fromPgn("1. e4 e5 2. Ngf3 Nc6 *");
+
+    expect(tree.mainline.value.map((node) => node.move?.san)).toEqual([undefined, "e4", "e5", "Nf3", "Nc6"]);
+  });
+
+  it("marks a check that the PGN does not mark", () => {
+    const tree = useGameTree();
+    tree.fromPgn("1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7 *");
+
+    expect(tree.mainline.value.at(-1)!.move).toMatchObject({ san: "Qxf7#", isCheck: true });
+  });
+
+  it("starts a game with a null move", () => {
+    const tree = useGameTree();
+    tree.fromPgn("1. -- e5 2. Nf3 *");
+
+    expect(mainline(tree.root.value!.nextPosition!)).toEqual(["--", "e5", "Nf3"]);
+    const pass = tree.root.value!.nextPosition!.move!;
+    expect([pass.source, pass.destination, pass.piece.role]).toEqual(["e1", "e1", "king"]);
+  });
+
+  it("leaves out a null move that is the whole game", () => {
+    const tree = useGameTree();
+    tree.fromPgn("{ Welcome to the course } 1. -- *");
+
+    expect(tree.root.value!.nextPosition).toBeUndefined();
+  });
+
+  it("forgets the clicked mention of a move once another position is selected", () => {
+    const tree = useGameTree();
+    tree.fromPgn("1. e4 { Now 1...e5 } e5 *");
+    const e4 = tree.root.value!.nextPosition!;
+    const [mention] = e4.comment!.filter((segment) => segment.type === "move");
+
+    tree.setActiveNode(e4.nextPosition!, mention);
+    expect(tree.activeMention.value).toBe(toRaw(mention));
+    tree.setActiveNode(e4.nextPosition!);
+    expect(tree.activeMention.value).toBeUndefined();
   });
 
   it("selects an existing move instead of adding it again", () => {

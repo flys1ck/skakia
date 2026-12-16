@@ -5,7 +5,7 @@
       class="inline"
       :comment="lineNode.startingComment"
       :active-node-id="activeNodeId"
-      @nodeselect="(node) => $emit('nodeselect', node)"
+      @nodeselect="(node, mention) => $emit('nodeselect', node, mention)"
     />
     <button
       v-if="lineNode.move"
@@ -13,7 +13,9 @@
       class="relative inline-flex gap-0.5 rounded-sm border px-px font-medium"
       :class="[
         getMoveQuality(lineNode.move.annotations)?.textClass ?? 'text-foreground',
-        lineNode.id === activeNodeId ? 'border-foreground/25 bg-foreground/10' : 'hover:bg-muted border-transparent',
+        lineNode.id === activeNodeId && !activeMention
+          ? 'border-foreground/25 bg-foreground/10'
+          : 'hover:bg-muted border-transparent',
       ]"
       @click="$emit('nodeselect', lineNode)"
     >
@@ -25,7 +27,7 @@
       class="inline"
       :comment="lineNode.comment"
       :active-node-id="activeNodeId"
-      @nodeselect="(node) => $emit('nodeselect', node)"
+      @nodeselect="(node, mention) => $emit('nodeselect', node, mention)"
     />
   </template>
   <div v-if="branchNode" class="border-muted-foreground/50 relative border-l-2 pl-1">
@@ -42,7 +44,7 @@
           :node="branchNode.nextPosition"
           :active-node-id="activeNodeId"
           :variation-depth="variationDepth + 1"
-          @nodeselect="(node) => $emit('nodeselect', node)"
+          @nodeselect="(node, mention) => $emit('nodeselect', node, mention)"
         />
       </div>
     </div>
@@ -57,7 +59,7 @@
           :node="variation"
           :active-node-id="activeNodeId"
           :variation-depth="variationDepth + 1"
-          @nodeselect="(node) => $emit('nodeselect', node)"
+          @nodeselect="(node, mention) => $emit('nodeselect', node, mention)"
         />
       </div>
     </div>
@@ -66,9 +68,10 @@
 
 <script setup lang="ts">
 import GameTreeComment from "@components/game/GameTreeComment.vue";
-import type { PositionNode } from "@utilities/gameTree";
+import { ACTIVE_MENTION } from "@composables/useGameTree";
+import type { CommentMove, PositionNode } from "@utilities/gameTree";
 import { formatAnnotations, getMoveQuality } from "@utilities/move";
-import { computed } from "vue";
+import { computed, inject, shallowRef } from "vue";
 
 const props = withDefaults(
   defineProps<{
@@ -80,8 +83,10 @@ const props = withDefaults(
 );
 
 defineEmits<{
-  nodeselect: [node: PositionNode];
+  nodeselect: [node: PositionNode, mention?: CommentMove];
 }>();
+
+const activeMention = inject(ACTIVE_MENTION, shallowRef());
 
 // The moves from `node` up to the next branching point. Rendering them in a loop keeps the component nesting as deep
 // as the variations are nested, not as long as the line is.
@@ -105,7 +110,8 @@ function moveNumberLabel(node: PositionNode) {
   if (node.ply % 2 === 1) return `${moveNumber}.`;
 
   const previous = node.previousPosition;
-  const resumesAfterBreak = previous?.variations.length || previous?.comment || node.startingComment;
+  const resumesAfterBreak =
+    node.id === props.node.id || previous?.variations.length || previous?.comment || node.startingComment;
   return resumesAfterBreak ? `${moveNumber}...` : "";
 }
 </script>

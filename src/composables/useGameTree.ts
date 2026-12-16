@@ -1,12 +1,15 @@
 import { parseAnnotations } from "@utilities/annotations";
 import { linkCommentMoves } from "@utilities/commentSidelines";
-import type { ChessMove, CommentSegment, PositionAnnotations, PositionNode } from "@utilities/gameTree";
+import type { ChessMove, CommentMove, CommentSegment, PositionAnnotations, PositionNode } from "@utilities/gameTree";
 import { toChessMove } from "@utilities/move";
 import { NormalMove, Position, opposite } from "chessops";
 import { makeFen, parseFen } from "chessops/fen";
 import { ChildNode, PgnNodeData, parsePgn, startingPosition } from "chessops/pgn";
-import { parseSan } from "chessops/san";
-import { computed, ref } from "vue";
+import { makeSan, parseSan } from "chessops/san";
+import { type InjectionKey, type ShallowRef, computed, ref, shallowRef, toRaw } from "vue";
+
+// Lets the move list ask which mention of the active move was clicked, see `activeMention`
+export const ACTIVE_MENTION: InjectionKey<Readonly<ShallowRef<CommentMove | undefined>>> = Symbol("activeMention");
 
 interface AddMoveOptions extends PositionAnnotations {
   move?: ChessMove;
@@ -16,6 +19,9 @@ interface AddMoveOptions extends PositionAnnotations {
 export function useGameTree() {
   const root = ref<PositionNode>();
   const activeNode = ref<PositionNode>();
+  // A comment can mention a move of the tree, such as "5.Qa4+" in a comment on move 2. Selecting the move there
+  // highlights only that mention, not also the move list.
+  const activeMention = shallowRef<CommentMove>();
 
   // Adding a move that already continues the active node selects that node instead of duplicating it.
   function addNode(fen: string, options?: AddMoveOptions): PositionNode {
@@ -70,13 +76,15 @@ export function useGameTree() {
     return parent && (findFollowUp(parent, node.move?.san) ?? insertNode(parent, node.fen, { move: node.move }));
   }
 
-  function setActiveNode(node: PositionNode) {
+  function setActiveNode(node: PositionNode, mention?: CommentMove) {
     activeNode.value = node;
+    activeMention.value = mention && toRaw(mention);
   }
 
   function reset() {
     root.value = undefined;
     activeNode.value = undefined;
+    activeMention.value = undefined;
   }
 
   function fromPgn(pgn: string) {
@@ -92,15 +100,28 @@ export function useGameTree() {
       parent: PositionNode,
       child: ChildNode<PgnNodeData>,
       position: Position,
+      siblings: number,
       previousMove?: NormalMove
     ) => {
       const isNullMove = child.data.san === "--";
-      // a null move keeps showing the move before it
-      const move = isNullMove ? previousMove : (parseSan(position, child.data.san) as NormalMove | undefined);
+      // a null move keeps showing the move before it, or the king that passes if it is the first move
+      const move = isNullMove
+        ? (previousMove ?? passingKing(position))
+        : (parseSan(position, child.data.san) as NormalMove | undefined);
       if (!move) return;
+
+      // written before the move, so its shapes belong to the position the move is played from
+      const { comment: startingComment, shapes: startingShapes } = parseAnnotations(child.data.startingComments);
+      const annotations = parseAnnotations(child.data.comments);
+      // "1. --" on its own, as courses start an introduction, shows nothing
+      const isOnlyMove = !previousMove && !child.children.length && siblings === 1;
+      if (isNullMove && isOnlyMove && !annotations.comment && !startingComment) return;
 
       const color = position.turn;
       const role = position.board.getRole(isNullMove ? move.to : move.from)!;
+      // Courses write moves as "Nge2" without need, or "Ne3" for a mate. The move list and the comparison with played
+      // moves need the standard notation.
+      const san = isNullMove ? "--" : makeSan(position, move);
       if (isNullMove) {
         if (position.turn === "black") position.fullmoves += 1;
         position.turn = opposite(position.turn);
@@ -109,20 +130,25 @@ export function useGameTree() {
         position.play(move);
       }
 
-      // written before the move, so its shapes belong to the position the move is played from
-      const { comment: startingComment, shapes: startingShapes } = parseAnnotations(child.data.startingComments);
       if (startingShapes) parent.shapes = [...(parent.shapes ?? []), ...startingShapes];
 
-      setActiveNode(parent);
-      const node = addNode(makeFen(position.toSetup()), {
-        move: toChessMove(move, child.data.san, { role, color }, child.data.nags),
-        ...parseAnnotations(child.data.comments),
+      // Courses repeat a move in a variation to say something about it: "3. Nf3 ( { They usually start with } 3. Nf3 )".
+      // Only a repeat that says nothing is the same move.
+      const options = {
+        move: toChessMove(move, san, { role, color }, child.data.nags),
+        ...annotations,
         startingComment,
-      });
+      };
+      const saysSomething = !!(startingComment || startingShapes || annotations.comment || annotations.shapes);
+      const node =
+        (!saysSomething && !child.data.nags?.length && findFollowUp(parent, san)) ||
+        insertNode(parent, makeFen(position.toSetup()), options);
 
-      child.children.forEach((grandchild) => parseChild(node, grandchild, position.clone(), move));
+      child.children.forEach((grandchild) =>
+        parseChild(node, grandchild, position.clone(), child.children.length, move)
+      );
     };
-    game.moves.children.forEach((child) => parseChild(rootNode, child, pos.clone()));
+    game.moves.children.forEach((child) => parseChild(rootNode, child, pos.clone(), game.moves.children.length));
 
     if (!root.value) return;
     linkComments(root.value);
@@ -149,6 +175,7 @@ export function useGameTree() {
   return {
     root,
     activeNode,
+    activeMention,
     mainline,
     setActiveNode,
     addNode,
@@ -160,6 +187,12 @@ export function useGameTree() {
 
 function findFollowUp(node: PositionNode, san: string | undefined) {
   return [node.nextPosition, ...node.variations].find((followUp) => followUp && followUp.move?.san === san);
+}
+
+// A null move as the first move has no move before it to keep showing
+function passingKing(position: Position): NormalMove | undefined {
+  const king = position.board.kingOf(position.turn);
+  return king === undefined ? undefined : { from: king, to: king };
 }
 
 function startingPly(fen: string) {
