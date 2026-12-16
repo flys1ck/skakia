@@ -25,6 +25,28 @@ describe("parseAnnotations", () => {
     });
   });
 
+  it("reads shapes that other tools write differently", () => {
+    const shapes = (comment: string) =>
+      parseAnnotations([comment]).shapes?.map(({ brush, orig, dest }) => `${brush}:${orig}${dest ?? ""}`);
+
+    expect(shapes("[%cal Gd2d4, Bb1c3 ]")).toEqual(["green:d2d4", "blue:b1c3"]);
+    expect(shapes("[%CAL gF1C4][%Csl rE4]")).toEqual(["green:f1c4", "red:e4"]);
+    expect(shapes("[%draw arrow,f1,b5,blue] [%draw full,e4,red] [%draw circle, d5, purple]")).toEqual([
+      "blue:f1b5",
+      "red:e4",
+      "green:d5",
+    ]);
+    // one broken entry no longer loses the whole tag
+    expect(shapes("[%cal Ge2e4,Xd1d2,Gd2d9]")).toEqual(["green:e2e4"]);
+  });
+
+  it("leaves out tags it cannot read, also from the comment text", () => {
+    expect(parseAnnotations(["[%draw star,e4,red] [%draw arrow,e2,red] [%cal Xe2e4] Text"])).toEqual({
+      comment: [{ type: "text", text: "Text" }],
+      shapes: undefined,
+    });
+  });
+
   it("has no comment when there is only other data", () => {
     expect(parseAnnotations(["[%eval 0.3] [%clk 0:02:58]"]).comment).toBeUndefined();
     expect(parseAnnotations(undefined)).toEqual({});

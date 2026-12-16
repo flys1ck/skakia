@@ -10,7 +10,7 @@ import { makeSquare } from "chessops/util";
 export function parseAnnotations(comments: string[] | undefined): PositionAnnotations {
   if (!comments?.length) return {};
 
-  const text = comments.join(" ");
+  const text = normalizeShapes(comments.join(" "));
   const { shapes } = parseShapes(text);
   const comment = parseComment(text);
   return {
@@ -23,6 +23,36 @@ export function parseAnnotations(comments: string[] | undefined): PositionAnnota
         }))
       : undefined,
   };
+}
+
+const SHAPE_TAG = /\[%(cal|csl)\s+([^\]]*)\]/gi;
+const SHAPE = /^([RGYB])([a-h][1-8](?:[a-h][1-8])?)$/i;
+// Scid: [%draw arrow,e2,e4,green] and [%draw full,e4,red]
+const SCID_TAG = /\[%draw\s+([^\]]*)\]/gi;
+const SCID_SQUARE_MARKS = ["full", "square", "circle", "disk"];
+const SCID_COLORS: Record<string, string> = { red: "R", green: "G", yellow: "Y", orange: "Y", blue: "B" };
+const SQUARE = /^[a-h][1-8]$/i;
+
+// chessops reads only "[%cal Ge2e4,Gd2d4]" and drops a whole tag that other tools write differently
+function normalizeShapes(text: string) {
+  return text
+    .replace(SCID_TAG, (tag, body: string) => {
+      const [type, ...rest] = body.split(",").map((part) => part.trim().toLowerCase());
+      const isArrow = type === "arrow";
+      if (!isArrow && !SCID_SQUARE_MARKS.includes(type)) return tag;
+
+      const squares = rest.slice(0, isArrow ? 2 : 1);
+      if (!squares.every((square) => SQUARE.test(square))) return tag;
+      const color = SCID_COLORS[rest[squares.length]] ?? "G";
+      return `[%${isArrow ? "cal" : "csl"} ${color}${squares.join("")}]`;
+    })
+    .replace(SHAPE_TAG, (tag, name: string, body: string) => {
+      const shapes = body
+        .split(",")
+        .map((part) => part.trim().match(SHAPE))
+        .flatMap((match) => (match ? [match[1].toUpperCase() + match[2].toLowerCase()] : []));
+      return shapes.length ? `[%${name.toLowerCase()} ${shapes.join(",")}]` : tag;
+    });
 }
 
 // Chessground draws a label without a brush as a badge in the corner of the square
