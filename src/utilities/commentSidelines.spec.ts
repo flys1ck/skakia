@@ -66,6 +66,36 @@ describe("linkCommentMoves", () => {
     expect(f4).toMatchObject({ isInComment: true, move: { san: "f4" } });
   });
 
+  it("gives a move that repeats an earlier one a position of its own", () => {
+    const { tree, comment } = commentAfter(CARO_KANN, "Also 1.e4 c6 2.Nf3 d5 or 1.e4 c6 2.Nc3");
+
+    expect(sidelines(comment)).toEqual(["e4", "e4 c6", "e4 c6 Nf3", "e4 c6 Nf3 d5", "e4", "e4 c6", "e4 c6 Nc3"]);
+    const [, first, , , , second] = linkedMoves(comment).map((move) => move.position!);
+    const mainline = tree.mainline.value[2];
+    expect(new Set([first.id, second.id, mainline.id]).size).toBe(3);
+    expect([first.fen, second.fen]).toEqual([mainline.fen, mainline.fen]);
+    expect(first.nextPosition?.move?.san).toBe("Nf3");
+    expect(second.nextPosition?.move?.san).toBe("Nc3");
+  });
+
+  it("keeps the annotations of a repeated move", () => {
+    const { comment } = commentAfter(CARO_KANN, "5...c5! 6.Be3 or 5...c5 6.O-O");
+    const [c5, , repeated] = linkedMoves(comment).map((move) => move.position!);
+    expect(repeated.id).not.toBe(c5.id);
+    expect(repeated.move?.annotations).toEqual([1]);
+  });
+
+  it("links a numbered move that the line plays later", () => {
+    const tree = useGameTree();
+    tree.fromPgn("1. e4 c6 2. c4 { Ideas such as 4.cxd5 Nf6 or 4.Qb3 } d5 3. exd5 cxd5 4. cxd5 Nf6 *");
+
+    const [cxd5, nf6, qb3] = linkedMoves(tree.mainline.value[3].comment!);
+    expect(cxd5.position!.id).toBe(tree.mainline.value[7].id);
+    expect(nf6.position!.id).toBe(tree.mainline.value[8].id);
+    // not in the line, and the comment does not say how the game gets there
+    expect(qb3).toBeUndefined();
+  });
+
   it("returns to the main sideline after a nested one", () => {
     const comment = "5...c5 6.Be3 cxd4   6...Qb6 7.Nc3 Nc6 is sharp.  7.Nxd4 Ne7";
     expect(sidelines(commentAfter(CARO_KANN, comment).comment).at(-1)).toBe("c5 Be3 cxd4 Nxd4 Ne7");
