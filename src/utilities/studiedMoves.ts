@@ -63,7 +63,9 @@ export function compareWithStudies(nodes: PositionNode[], studiedMoves: StudiedM
 
     const alternatives = movesByPosition.get(getPositionKey(previous.fen)) ?? [];
     const san = stripSuffix(node.move.san);
-    if (alternatives.some((alternative) => stripSuffix(alternative) === san)) {
+    // A move that transposes into a position the studies continue from counts too
+    const reachesStudiedPosition = movesByPosition.has(getPositionKey(node.fen));
+    if (reachesStudiedPosition || alternatives.some((alternative) => stripSuffix(alternative) === san)) {
       studiedNodeIds.add(node.id);
       continue;
     }

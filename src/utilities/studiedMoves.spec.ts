@@ -59,17 +59,28 @@ describe("compareWithStudies", () => {
       "white"
     );
 
-    expect(studied.slice(12)).toEqual(["h6", "Nbd2", "Re8"]);
+    expect(studied.slice(12)).toEqual(["Re1", "h6", "Nbd2", "Re8"]);
     expect(exits.map(({ before, studiedMoves }) => [before, studiedMoves])).toEqual([
       ["h3", ["7.Re1"]],
       ["b4", ["11.Nf1"]],
     ]);
   });
 
+  it("marks a move that transposes into a studied position", () => {
+    const { studied, exits } = compare(
+      "1. e4 c6 2. Nf3 d5 3. exd5 cxd5 4. d4 Nc6",
+      study("1. e4 c6 2. Nf3 d5 3. exd5 cxd5 4. Ne5", "1. e4 c6 2. d4 d5 3. exd5 cxd5 4. Nf3 Nc6"),
+      "black"
+    );
+
+    expect(studied).toEqual(["e4", "c6", "Nf3", "d5", "exd5", "cxd5", "d4", "Nc6"]);
+    expect(exits).toEqual([]);
+  });
+
   it("marks no exit before the game has reached a study", () => {
     const studiedMoves = study("1. d4 d5 2. c4 e6 3. Nc3");
 
-    expect(compare("1. c4 e6 2. d4 d5 3. Nc3", studiedMoves, "black")).toEqual({ studied: ["Nc3"], exits: [] });
+    expect(compare("1. c4 e6 2. d4 d5 3. Nc3", studiedMoves, "black")).toEqual({ studied: ["d5", "Nc3"], exits: [] });
     expect(compare("1. e4 e5", studiedMoves, "black")).toEqual({ studied: [], exits: [] });
   });
 
