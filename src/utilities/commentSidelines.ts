@@ -21,6 +21,8 @@ export function linkCommentMoves(segments: CommentSegment[], anchor: PositionNod
   // every position reached by a move of this comment
   const reached: PositionNode[] = [];
   let current: PositionNode | undefined;
+  // the line the comment was in before `current`, for a remark like "13...e5, our reply to 12.b4. Now 13...Rf4"
+  let previousLine: PositionNode | undefined;
   // a position given as FEN, and the positions reached before it
   let fen: { position: PositionNode; earlier: PositionNode[] } | undefined;
   const bracketStack: { current: typeof current; fen: typeof fen }[] = [];
@@ -97,11 +99,15 @@ export function linkCommentMoves(segments: CommentSegment[], anchor: PositionNod
     return count;
   }
 
-  function findParent(plyBefore: number, san: string, index: number): PositionNode | undefined {
+  function findParent(plyBefore: number, san: string, index: number, isAdjacent: boolean): PositionNode | undefined {
     const ancestors: PositionNode[] = [];
-    for (let node = current; node?.isInComment; node = node.previousPosition) ancestors.push(node);
+    for (const last of [current, previousLine])
+      for (let node = last; node?.isInComment; node = node.previousPosition) ancestors.push(node);
     const inComment = [...new Set([...ancestors, ...[...reached].reverse()])];
     const outside = fen ? [fen.position, ...path] : path;
+    // An alternative to the commented move usually follows the position before it, not a move the comment only
+    // mentioned: "… as in 16.c4, White would have Nd3+ here. 16...Nxh5" in a comment on 16...Qb5.
+    const isAlternative = path.some((node) => node.id === anchor.previousPosition?.id && node.ply === plyBefore);
 
     const candidates = [...inComment, ...outside]
       .filter((node) => node.ply === plyBefore)
@@ -113,12 +119,17 @@ export function linkCommentMoves(segments: CommentSegment[], anchor: PositionNod
         // "6...Be7 (6...Nf6 7.O-O Nbd7) 7.O-O" without the brackets: the move that is still unanswered comes first
         isAnswered: !inComment.includes(node) || followUps(node).length > 0,
       }))
+      .map((candidate) => ({
+        ...candidate,
+        isMention: isAlternative && !candidate.isAnswered && !(candidate.node === current && isAdjacent),
+      }))
       .filter(({ legalMoves }) => legalMoves > 0);
     candidates.sort(
       (a, b) =>
         b.legalMoves - a.legalMoves ||
         Number(a.isBeforeFen) - Number(b.isBeforeFen) ||
         Number(a.isRepeated) - Number(b.isRepeated) ||
+        Number(a.isMention) - Number(b.isMention) ||
         Number(b.node === current) - Number(a.node === current) ||
         Number(a.isAnswered) - Number(b.isAnswered)
     );
@@ -173,13 +184,16 @@ export function linkCommentMoves(segments: CommentSegment[], anchor: PositionNod
 
     let parent: PositionNode | undefined;
     if (plyBefore !== undefined)
-      parent = findParent(plyBefore, san.replace(/[+#]$/, ""), index) ?? findLaterParent(plyBefore, san);
+      parent = findParent(plyBefore, san.replace(/[+#]$/, ""), index, isAdjacent) ?? findLaterParent(plyBefore, san);
     else if (current && (isAdjacent || isNeededByNextMove(current, index))) parent = current;
     else return segment;
 
     const position = parent && play(parent, san, annotations);
     if (position && !reached.includes(position)) reached.push(position);
-    if (position || plyBefore !== undefined) current = position;
+    if (position || plyBefore !== undefined) {
+      if (parent !== current) previousLine = current;
+      current = position;
+    }
     return position ? { ...segment, position } : segment;
   });
 }
