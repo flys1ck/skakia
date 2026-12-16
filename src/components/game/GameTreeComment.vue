@@ -9,7 +9,7 @@
           class="cursor-pointer rounded-sm font-medium"
           :class="[
             getMoveQuality(segment.annotations)?.textClass ?? 'text-foreground',
-            isActive(segment) ? 'bg-foreground/10 ring-foreground/25 ring-1' : 'hover:bg-muted',
+            isActive(segment) ? 'bg-foreground/10 ring-foreground/25 ring-1' : 'hover:bg-foreground/7',
           ]"
           @click="$emit('nodeselect', segment.position, segment.position.isInComment ? undefined : segment)"
         >
