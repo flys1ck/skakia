@@ -102,6 +102,27 @@ describe("linkCommentMoves", () => {
     expect(sidelines(commentAfter(CARO_KANN, "5...c5 6.Be3 (6.O-O Nc6) Qb6").comment).at(-1)).toBe("c5 O-O Nc6");
   });
 
+  it("goes back to the line it was in after a remark on another move", () => {
+    const comment = "5...Nd7 6.O-O 6.c3 Ne7 7.O-O h6 6...c5, the answer to 4.Be2. Now 6...Ngf6 is also fine.";
+    expect(sidelines(commentAfter(CARO_KANN, comment).comment).at(-1)).toBe("Nd7 O-O Ngf6");
+  });
+
+  it("plays an alternative to the commented move from the tree, not from a move it only mentions", () => {
+    const { tree, comment } = commentAfter(
+      CARO_KANN,
+      "As in 4...Nd7, White would have Nh4 here. 5.c3 is another idea."
+    );
+    const [nd7, c3] = linkedMoves(comment).map((move) => move.position!);
+    expect(nd7.move?.san).toBe("Nd7");
+    expect(c3.previousPosition?.id).toBe(tree.mainline.value.at(-2)!.id);
+
+    // without prose in between, the move goes on from the mentioned one
+    expect(sidelines(commentAfter(CARO_KANN, "As in 4...Nd7 5.c3, White would have Nh4").comment)).toEqual([
+      "Nd7",
+      "Nd7 c3",
+    ]);
+  });
+
   it("starts from a position given as FEN", () => {
     const start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
     const endgame = "8/8/8/8/4k3/8/4P3/4K3 w - - 0 40";
