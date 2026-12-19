@@ -59,8 +59,10 @@ export async function startStockfish(onCommand: (command: EngineCommand) => void
     );
   }
 
-  async function search(limit: { timeMs: number } | { nodes: number }) {
-    await child.write("nodes" in limit ? `go nodes ${limit.nodes}\n` : `go movetime ${limit.timeMs}\n`);
+  async function search(limit: { timeMs: number; depth: number } | { nodes: number }) {
+    await child.write(
+      "nodes" in limit ? `go nodes ${limit.nodes}\n` : `go movetime ${limit.timeMs} depth ${limit.depth}\n`
+    );
   }
 
   async function kill() {

@@ -116,6 +116,8 @@ import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 const NODES_FORMAT = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
+// Slightly more than fit in the panel at its widest. Further moves would be invisible buttons that still take keyboard focus.
+const MAX_LINE_MOVES = 16;
 
 const props = defineProps<{
   fen: string;
@@ -155,7 +157,10 @@ const {
 });
 
 const lines = computed(() =>
-  multiPvInfo.value.map((info) => ({ ...info, moves: getLineMoves(info.principleVariation, props.fen) }))
+  multiPvInfo.value.map((info) => ({
+    ...info,
+    moves: getLineMoves(info.principleVariation.slice(0, MAX_LINE_MOVES), props.fen),
+  }))
 );
 const bestLine = computed(() => lines.value[0]);
 
