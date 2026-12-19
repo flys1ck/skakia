@@ -15,8 +15,15 @@ import {
 } from "uci-parser-ts";
 import { type Ref, computed, onScopeDispose, ref, watch } from "vue";
 
-// A time limit instead of a depth: the same depth takes a fraction of a second in an endgame and minutes in a sharp middlegame.
+// The time limit ends most searches, because the same depth takes a fraction of a second in an endgame and minutes in a sharp middlegame.
 export const SEARCH_TIME_MS = 10_000;
+// Only simple endgames get this deep in time. Searching on rarely changes their score but keeps the processor busy.
+const MAX_DEPTH = 60;
+
+// In simple endgames the engine reports hundreds of depths within milliseconds, and drawing each one freezes the app
+const UPDATE_INTERVAL_MS = 125;
+// Long enough for all lines of the first depth to arrive, so they appear together
+const FIRST_UPDATE_DELAY_MS = 20;
 
 interface UseEvaluationOptions {
   fen: Readonly<Ref<string>>;
@@ -38,6 +45,12 @@ interface MultiPvInfo {
   favoredColor?: FormattedScore["favoredColor"];
 }
 
+interface SearchResults {
+  depth: number;
+  nodesPerSecond: number;
+  lines: MultiPvInfo[];
+}
+
 export function useEvaluation({ fen, position, lines, isPaused }: UseEvaluationOptions) {
   const engineName = ref("Stockfish");
   const isEvaluationEnabled = ref(false);
@@ -52,7 +65,9 @@ export function useEvaluation({ fen, position, lines, isPaused }: UseEvaluationO
   let engine: Promise<Stockfish> | undefined;
   // Stopping a search makes the engine report it one last time, which must not count for the next position
   let isListening = false;
-  let hasResults = false;
+  let latestResults: SearchResults = { depth: 0, nodesPerSecond: 0, lines: [] };
+  let hasShownResults = false;
+  let updateTimer: ReturnType<typeof setTimeout> | undefined;
 
   watch([position, isRunning, lines], async (_new, _old, onCleanup) => {
     if (!isRunning.value) {
@@ -65,6 +80,7 @@ export function useEvaluation({ fen, position, lines, isPaused }: UseEvaluationO
     onCleanup(() => {
       cancelled = true;
       isListening = false;
+      cancelUpdate();
     });
 
     try {
@@ -76,11 +92,12 @@ export function useEvaluation({ fen, position, lines, isPaused }: UseEvaluationO
       await prepareSearch(position.value, lines.value);
       if (cancelled) return;
 
-      hasResults = false;
+      latestResults = { depth: 0, nodesPerSecond: 0, lines: [] };
+      hasShownResults = false;
       isListening = true;
       isEvaluating.value = true;
       searchId.value += 1;
-      await search({ timeMs: SEARCH_TIME_MS });
+      await search({ timeMs: SEARCH_TIME_MS, depth: MAX_DEPTH });
     } catch (error) {
       if (cancelled) return;
       console.error("Could not run the engine", error);
@@ -100,7 +117,25 @@ export function useEvaluation({ fen, position, lines, isPaused }: UseEvaluationO
     }
   }
 
+  function scheduleUpdate() {
+    updateTimer ??= setTimeout(showLatestResults, hasShownResults ? UPDATE_INTERVAL_MS : FIRST_UPDATE_DELAY_MS);
+  }
+
+  function cancelUpdate() {
+    clearTimeout(updateTimer);
+    updateTimer = undefined;
+  }
+
+  function showLatestResults() {
+    cancelUpdate();
+    hasShownResults = true;
+    currentDepth.value = latestResults.depth;
+    nodesPerSecond.value = latestResults.nodesPerSecond;
+    multiPvInfo.value = latestResults.lines;
+  }
+
   function resetResults() {
+    cancelUpdate();
     isEvaluating.value = false;
     currentDepth.value = 0;
     nodesPerSecond.value = 0;
@@ -120,6 +155,8 @@ export function useEvaluation({ fen, position, lines, isPaused }: UseEvaluationO
     if (!isListening) return;
 
     if (command instanceof BestMoveCommand) {
+      // Nothing is waiting if the last results are already on screen
+      if (updateTimer !== undefined) showLatestResults();
       isEvaluating.value = false;
       return;
     }
@@ -149,18 +186,20 @@ export function useEvaluation({ fen, position, lines, isPaused }: UseEvaluationO
     // Other info lines only report progress, such as the move being searched
     if (!_depth || !_selectiveDepth || !_multipv) return;
 
-    currentDepth.value = _depth;
-    nodesPerSecond.value = _nodesPerSecond;
-
     const id = _multipv - 1;
-    const otherLines = hasResults ? multiPvInfo.value.filter((info) => info.id !== id) : [];
+    const otherLines = latestResults.lines.filter((info) => info.id !== id);
     const line = { id, principleVariation: _principleVariation, ...getEvaluatedScore(_score) };
-    multiPvInfo.value = [...otherLines, line].sort((a, b) => a.id - b.id);
-    hasResults = true;
+    latestResults = {
+      depth: _depth,
+      nodesPerSecond: _nodesPerSecond,
+      lines: [...otherLines, line].sort((a, b) => a.id - b.id),
+    };
+    scheduleUpdate();
   }
 
   onScopeDispose(() => {
     isListening = false;
+    cancelUpdate();
     void stopEngine();
   });
 
